@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سجل فواتير المبيعات - أبو حمودة للاستيراد</title>
+    <!-- استدعاء الأيقونات محلياً والتنسيقات -->
+    <link rel="stylesheet" href="../css/all.min.css">
+    <link rel="stylesheet" href="sales-style.css">
+    <link rel="stylesheet" href="sales-print.css" media="print">
+    <style>
+        .tab-btn {
+            padding: 10px 20px; border-radius: 10px; border: 1px solid var(--border); cursor: pointer; font-weight: bold;
+            background: rgba(255,255,255,0.03); color: var(--text-secondary); display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s;
+        }
+        .tab-btn.active-official { background: rgba(16, 185, 129, 0.2); color: var(--accent); border-color: var(--accent); }
+        .tab-btn.active-pending { background: rgba(245, 158, 11, 0.2); color: var(--warning); border-color: var(--warning); }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="page-title" style="color: var(--warning);"><i class="fas fa-history"></i><span>سجل فواتير المبيعات والفواتير المعلقة</span></div>
+        <div style="display: flex; gap: 8px; align-items: center;">
+            <a href="sales.html" class="btn" style="width: auto; background: rgba(245, 158, 11, 0.15); color: var(--warning);"><i class="fas fa-cash-register"></i> العودة لنقطة البيع</a>
+            <a href="../index.html" class="btn" style="width: auto; background: rgba(255,255,255,0.1); color: #fff;"><i class="fas fa-home"></i> الرئيسية</a>
+        </div>
+    </header>
+
+    <div class="content-body" style="overflow-y: auto; height: calc(100vh - 70px); display: block;">
+        <div style="display: flex; gap: 12px; margin-bottom: 20px; flex-wrap: wrap;">
+            <button id="tabOfficialBtn" class="tab-btn active-official" onclick="switchHistoryTab('official')">
+                <i class="fas fa-check-circle"></i> الفواتير الرسمية المعتمدة (<span id="officialCountBadge">0</span>)
+            </button>
+            <button id="tabPendingBtn" class="tab-btn" onclick="switchHistoryTab('pending')">
+                <i class="fas fa-clock"></i> الفواتير المعلقة (<span id="pendingCountBadge">0</span>)
+            </button>
+        </div>
+
+        <!-- قسم الفواتير الرسمية -->
+        <div id="officialSection" class="card" style="height: auto; overflow: visible;">
+            <div class="card-header" style="padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border);">
+                <div style="font-size: 1.05rem; font-weight: bold; display: flex; align-items: center; gap: 10px;"><i class="fas fa-file-invoice" style="color: var(--accent);"></i><span>قائمة الفواتير الرسمية المسجلة</span></div>
+                <span id="totalSalesCount" style="font-size: 0.85rem; color: var(--text-secondary);">إجمالي الفواتير: 0</span>
+            </div>
+            <div style="overflow-x: auto; padding: 15px;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>رقم الفاتورة</th>
+                            <th>التاريخ</th>
+                            <th>اسم العميل</th>
+                            <th>إجمالي الأصناف</th>
+                            <th>الإجمالي النهائي</th>
+                            <th style="text-align: center;">الإجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="salesHistoryTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- قسم الفواتير المعلقة -->
+        <div id="pendingSection" class="card" style="display: none; height: auto; overflow: visible; border-color: rgba(245, 158, 11, 0.35);">
+            <div class="card-header" style="padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border);">
+                <div style="font-size: 1.05rem; font-weight: bold; display: flex; align-items: center; gap: 10px;"><i class="fas fa-clock" style="color: var(--warning);"></i><span>قائمة الفواتير المعلقة (غير مخصومة من المخزن)</span></div>
+                <span id="totalPendingCount" style="font-size: 0.85rem; color: var(--warning);">إجمالي الفواتير المعلقة: 0</span>
+            </div>
+            <div style="overflow-x: auto; padding: 15px;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>رقم الفاتورة المعلقة</th>
+                            <th>التاريخ</th>
+                            <th>اسم العميل</th>
+                            <th>إجمالي الأصناف</th>
+                            <th>الإجمالي الكلي</th>
+                            <th style="text-align: center;">الإجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pendingSalesTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة معاينة وعرض تفاصيل الفاتورة القالب الموحد -->
+    <div id="invoiceDetailsModal" class="modal-overlay" onclick="if(event.target === this) closeDetailsModal()">
+        <div class="modal-card" style="background: #fff; color: #000; width: 90%; max-width: 800px; padding: 30px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #000; padding-bottom: 12px; margin-bottom: 15px;" class="no-print">
+                <h3 style="font-size: 1.1rem; color: #000;"><i class="fas fa-file-invoice"></i> معاينة الفاتورة</h3>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn" style="width: auto; background: #000; color: #fff;" onclick="printHistoryModalInvoice()"><i class="fas fa-print"></i> طباعة / PDF</button>
+                    <button class="btn" style="width: auto; background: #666; color: #fff;" onclick="closeDetailsModal()"><i class="fas fa-times"></i> إغلاق</button>
+                </div>
+            </div>
+
+            <div id="invoicePrintTemplate" style="padding: 10px; font-family: 'Segoe UI', Tahoma, sans-serif; background: #fff; color: #000; direction: rtl; font-size: 12px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #000; padding-bottom: 12px; margin-bottom: 15px;">
+                    <div>
+                        <h1 style="color: #000; font-size: 1.1rem; margin: 0 0 3px 0;">BAWADY GROUP</h1>
+                        <p style="color: #000; font-size: 1.2rem; margin: 0; font-weight: bold;">أبو حمودة للاستيراد</p>
+                    </div>
+                    <div style="text-align: left;">
+                        <h3 id="prevDocTitle" style="color: #000; font-size: 1.2rem; margin: 0 0 3px 0; font-weight: bold;">فاتورة مبيعات</h3>
+                        <p style="font-size: 0.85rem; margin: 0; direction: ltr;"><b>رقم الفاتورة:</b> <span id="modalInvNum"></span></p>
+                        <p style="font-size: 0.85rem; margin: 0;"><b>التاريخ:</b> <span id="modalInvDate"></span></p>
+                    </div>
+                </div>
+
+                <div style="background: #fff; padding: 10px 12px; border-radius: 4px; margin-bottom: 15px; border: 1px solid #000; display: flex; justify-content: space-between; font-weight: bold;">
+                    <div><b>اسم العميل:</b> <span id="modalCustomerName">-</span></div>
+                    <div><b>حالة الفاتورة:</b> <span id="modalStatusText" style="font-weight: bold; color: #000;">مسجلة</span></div>
+                </div>
+
+                <table style="width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 11px;">
+                    <thead>
+                        <tr style="background: #fff; color: #000; border-bottom: 2px solid #000;">
+                            <th style="padding: 6px 8px; border: 1px solid #000; text-align: center; width: 35px; color: #000; font-weight: bold;">م</th>
+                            <th style="padding: 6px 8px; border: 1px solid #000; text-align: right; color: #000; font-weight: bold;">كود الصنف</th>
+                            <th style="padding: 6px 8px; border: 1px solid #000; text-align: right; color: #000; font-weight: bold;">اسم الصنف</th>
+                            <th style="padding: 6px 8px; border: 1px solid #000; text-align: center; color: #000; font-weight: bold;">الكمية</th>
+                            <th style="padding: 6px 8px; border: 1px solid #000; text-align: center; color: #000; font-weight: bold;">السعر</th>
+                            <th style="padding: 6px 8px; border: 1px solid #000; text-align: center; color: #000; font-weight: bold;">الإجمالي</th>
+                        </tr>
+                    </thead>
+                    <tbody id="modalItemsTableBody"></tbody>
+                </table>
+
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px; gap: 15px;">
+                    <div style="flex: 1; border: 1px dashed #000; padding: 8px 12px; border-radius: 4px; background: #fafafa; font-size: 11px;">
+                        <b>المبلغ فقط لا غير:</b> <span id="tafqitText" style="color: #000; font-weight: bold;">-</span>
+                    </div>
+                    <div id="prevTotalsContainer" style="width: 250px; background: #fff; border: 1px solid #000; border-radius: 4px; padding: 10px; display: flex; flex-direction: column; gap: 5px; font-size: 11px;">
+                    </div>
+                </div>
+
+                <div style="border-top: 1px solid #000; padding-top: 10px; color: #000; font-size: 0.85rem; display: flex; flex-direction: column; gap: 4px; text-align: right;">
+                    <div style="text-align: center; font-weight: bold; margin-bottom: 2px;">شكراً لتعاملكم معنا</div>
+                    <div><b>العنوان:</b> ........................................................................................</div>
+                    <div><b>تليفونات:</b> ........................................................................................</div>
+                    <div><b>حساب بنكي:</b> ........................................................................................</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="../database.js"></script>
+    <script>
+        let currentOpenSaleObj = null;
+
+        function tafqitArabic(amount) {
+            if (isNaN(amount) || amount <= 0) return "صفر جنيه مصري لا غير";
+            let num = Math.round(amount);
+            if (num === 0) return "صفر جنيه مصري لا غير";
+
+            const ones = ["", "واحد", "إثنان", "ثلاثة", "أربعة", "خمسة", "ستة", "سبعة", "ثمانية", "تسعة"];
+            const teens = ["عشرة", "أحد عشر", "أثنا عشر", "ثلاثة عشر", "أربعة عشر", "خمسة عشر", "ستة عشر", "سبعة عشر", "ثمانية عشر", "تسعة عشر"];
+            const tens = ["", "", "عشرون", "ثلاثون", "أربعون", "خمسون", "ستون", "سبعون", "ثمانون", "تسعون"];
+            const hundreds = ["", "مائة", "مائتان", "ثلاثمائة", "أربعمائة", "خمسمائة", "ستمائة", "سبعمائة", "ثمانمائة", "تسعمائة"];
+
+            function convertBlock(n) {
+                let res = "";
+                let h = Math.floor(n / 100);
+                let t = Math.floor((n % 100) / 10);
+                let o = n % 10;
+                if (h > 0) res += hundreds[h];
+                let rem = n % 100;
+                if (rem > 0) {
+                    if (res !== "") res += " و";
+                    if (rem < 10) res += ones[rem];
+                    else if (rem < 20) res += teens[rem - 10];
+                    else {
+                        if (o > 0) res += ones[o] + " و";
+                        res += tens[t];
+                    }
+                }
+                return res;
+            }
+
+            let th = Math.floor(num / 1000);
+            let remTh = num % 1000;
+            let str = "";
+            if (th > 0) {
+                if (th === 1) str = "ألف";
+                else if (th === 2) str = "ألفان";
+                else if (th >= 3 && th <= 10) str = convertBlock(th) + " آلاف";
+                else str = convertBlock(th) + " ألفاً";
+            }
+            if (remTh > 0) {
+                if (str !== "") str += " و" + convertBlock(remTh);
+                else str += convertBlock(remTh);
+            }
+            return "فقط " + str + " جنيه مصري لا غير";
+        }
+
+        window.onload = function() {
+            loadSystemDB();
+            renderSalesHistory();
+            renderPendingSalesHistory();
+
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('tab') === 'pending') {
+                switchHistoryTab('pending');
+            }
+        };
+
+        function switchHistoryTab(tab) {
+            const officialSec = document.getElementById('officialSection');
+            const pendingSec = document.getElementById('pendingSection');
+            const officialBtn = document.getElementById('tabOfficialBtn');
+            const pendingBtn = document.getElementById('tabPendingBtn');
+
+            if (tab === 'pending') {
+                officialSec.style.display = 'none';
+                pendingSec.style.display = 'block';
+                officialBtn.className = 'tab-btn';
+                pendingBtn.className = 'tab-btn active-pending';
+            } else {
+                officialSec.style.display = 'block';
+                pendingSec.style.display = 'none';
+                officialBtn.className = 'tab-btn active-official';
+                pendingBtn.className = 'tab-btn';
+            }
+        }
+
+        function checkAndAutoAddCustomer(customerName) {
+            if (!customerName || customerName.trim() === "" || customerName.trim() === "عميل نقدي") return;
+            if (!systemDB.customers) systemDB.customers = [];
+            const exists = systemDB.customers.some(c => c.name.trim().toLowerCase() === customerName.trim().toLowerCase());
+            if (!exists) {
+                systemDB.customers.push({
+                    id: Date.now().toString() + Math.floor(Math.random() * 1000),
+                    name: customerName.trim(),
+                    phone: "",
+                    address: ""
+                });
+                saveSystemDB();
+            }
+        }
+
+        function renderSalesHistory() {
+            const tbody = document.getElementById('salesHistoryTableBody');
+            tbody.innerHTML = '';
+            const salesList = systemDB.sales || [];
+            document.getElementById('officialCountBadge').innerText = salesList.length;
+
+            if (salesList.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-secondary); padding: 30px;">لا توجد فواتير مبيعات رسمية مسجلة حتى الآن.</td></tr>`;
+                document.getElementById('totalSalesCount').innerText = "إجمالي الفواتير: 0";
+                return;
+            }
+
+            document.getElementById('totalSalesCount').innerText = `إجمالي الفواتير: ${salesList.length}`;
+            const sortedSales = [...salesList].reverse();
+
+            sortedSales.forEach((sale) => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td style="font-weight: bold; color: var(--accent); direction: ltr; text-align: right;">${sale.invNumber}</td>
+                        <td style="color: var(--text-secondary);">${sale.date}</td>
+                        <td><b>${sale.customer}</b></td>
+                        <td style="direction: ltr; text-align: right;">${sale.items ? sale.items.length : 0} أصناف</td>
+                        <td style="font-weight: bold; color: #38bdf8; direction: ltr; text-align: right;">${(sale.totalAmount || 0).toLocaleString('en-US')} EGP</td>
+                        <td style="text-align: center; display: flex; justify-content: center; gap: 8px;">
+                            <button class="btn" style="width: auto; background: rgba(59, 130, 246, 0.15); color: var(--blue-accent); padding: 6px 12px;" onclick="viewInvoiceDetails('${sale.id}')"><i class="fas fa-eye"></i> عرض</button>
+                            <button class="btn" style="width: auto; background: rgba(245, 158, 11, 0.15); color: var(--warning); padding: 6px 12px;" onclick="editInvoice('${sale.invNumber}')"><i class="fas fa-edit"></i> تعديل</button>
+                            <button class="btn" style="width: auto; background: rgba(239, 68, 68, 0.15); color: var(--danger); padding: 6px 12px;" onclick="deleteSaleInvoice('${sale.id}')"><i class="fas fa-trash"></i> حذف</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function renderPendingSalesHistory() {
+            const tbody = document.getElementById('pendingSalesTableBody');
+            tbody.innerHTML = '';
+            const pendingList = systemDB.pendingSales || [];
+            document.getElementById('pendingCountBadge').innerText = pendingList.length;
+
+            if (pendingList.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-secondary); padding: 30px;">لا توجد فواتير معلقة حالياً.</td></tr>`;
+                document.getElementById('totalPendingCount').innerText = "إجمالي الفواتير المعلقة: 0";
+                return;
+            }
+
+            document.getElementById('totalPendingCount').innerText = `إجمالي الفواتير المعلقة: ${pendingList.length}`;
+            const sortedPending = [...pendingList].reverse();
+
+            sortedPending.forEach((pend) => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td style="font-weight: bold; color: var(--warning); direction: ltr; text-align: right;">${pend.pendingNumber}</td>
+                        <td style="color: var(--text-secondary);">${pend.date}</td>
+                        <td><b>${pend.customer}</b></td>
+                        <td style="direction: ltr; text-align: right;">${pend.items ? pend.items.length : 0} أصناف</td>
+                        <td style="font-weight: bold; color: var(--warning); direction: ltr; text-align: right;">${Math.round(pend.totalAmount || 0).toLocaleString('en-US')} EGP</td>
+                        <td style="text-align: center; display: flex; justify-content: center; gap: 6px; flex-wrap: wrap;">
+                            <button class="btn" style="width: auto; background: rgba(59, 130, 246, 0.15); color: var(--blue-accent); padding: 6px 10px;" onclick="viewPendingDetails('${pend.id}')"><i class="fas fa-eye"></i> عرض / PDF</button>
+                            <button class="btn" style="width: auto; background: rgba(245, 158, 11, 0.15); color: var(--warning); padding: 6px 10px;" onclick="openPendingInPOS('${pend.id}')"><i class="fas fa-edit"></i> تعديل / تأكيد</button>
+                            <button class="btn" style="width: auto; background: rgba(16, 185, 129, 0.2); color: var(--accent); padding: 6px 10px;" onclick="confirmPendingDirectly('${pend.id}')"><i class="fas fa-check"></i> اعتماد نهائي</button>
+                            <button class="btn" style="width: auto; background: rgba(239, 68, 68, 0.15); color: var(--danger); padding: 6px 10px;" onclick="deletePendingInvoice('${pend.id}')"><i class="fas fa-trash"></i> إلغاء</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function editInvoice(invNumber) {
+            window.location.href = 'sales.html?edit=' + invNumber;
+        }
+
+        function openPendingInPOS(pendingId) {
+            window.location.href = 'sales.html?editPending=' + pendingId;
+        }
+
+        function confirmPendingDirectly(pendingId) {
+            const idx = (systemDB.pendingSales || []).findIndex(p => p.id === pendingId);
+            if (idx === -1) return;
+            const pend = systemDB.pendingSales[idx];
+            if (!confirm(`هل تريد اعتماد الفاتورة المعلقة (${pend.pendingNumber}) للعميل (${pend.customer}) وتحويلها إلى فاتورة رسمية؟`)) return;
+
+            if (!systemDB.sales) systemDB.sales = [];
+            const officialInvNum = "SAL-" + (101 + systemDB.sales.length);
+
+            let subTotal = 0; let totalProfit = 0;
+            (pend.items || []).forEach(item => {
+                subTotal += Math.round(item.qty * item.sellPrice);
+                totalProfit += Math.round((item.sellPrice - (item.unitCost || 0)) * item.qty);
+            });
+
+            const newOfficialSale = {
+                id: Date.now().toString(),
+                invNumber: officialInvNum,
+                date: new Date().toISOString().split('T')[0],
+                customer: pend.customer,
+                items: JSON.parse(JSON.stringify(pend.items)),
+                subTotal: subTotal,
+                discount: 0,
+                totalAmount: subTotal,
+                paidAmount: subTotal,
+                remainingDebt: 0,
+                totalProfit: totalProfit
+            };
+
+            systemDB.sales.push(newOfficialSale);
+            systemDB.pendingSales.splice(idx, 1);
+            saveSystemDB();
+
+            renderSalesHistory();
+            renderPendingSalesHistory();
+            switchHistoryTab('official');
+            alert(`تم اعتماد الفاتورة بنجاح! الرقم الرسمي: ${officialInvNum}`);
+        }
+
+        function viewPendingDetails(pendingId) {
+            const pend = (systemDB.pendingSales || []).find(p => p.id === pendingId);
+            if (!pend) return;
+
+            currentOpenSaleObj = null;
+            document.getElementById('prevDocTitle').innerText = 'فاتورة معلقة';
+            document.getElementById('modalStatusText').innerText = 'معلقة';
+            document.getElementById('modalInvNum').innerText = pend.pendingNumber;
+            document.getElementById('modalInvDate').innerText = pend.date;
+            document.getElementById('modalCustomerName').innerText = pend.customer || "عميل نقدي";
+
+            let subTotal = 0;
+            (pend.items || []).forEach(i => subTotal += Math.round(i.qty * i.sellPrice));
+
+            document.getElementById('prevTotalsContainer').innerHTML = `<div style="display: flex; justify-content: space-between; font-weight: bold;"><span>إجمالي الفاتورة:</span><b style="direction: ltr;">${subTotal} EGP</b></div>`;
+            document.getElementById('tafqitText').innerText = tafqitArabic(subTotal);
+
+            const modalTbody = document.getElementById('modalItemsTableBody');
+            modalTbody.innerHTML = '';
+            (pend.items || []).forEach((item, idx) => {
+                modalTbody.innerHTML += `
+                    <tr>
+                        <td style="padding: 6px 8px; border: 1px solid #000; text-align: center;">${idx + 1}</td>
+                        <td style="padding: 6px 8px; border: 1px solid #000; direction: ltr;">${item.code}</td>
+                        <td style="padding: 6px 8px; border: 1px solid #000;">${item.nameAr}</td>
+                        <td style="padding: 6px 8px; border: 1px solid #000; text-align: center;">${item.qty}</td>
+                        <td style="padding: 6px 8px; border: 1px solid #000; text-align: center;">${Math.round(item.sellPrice)}</td>
+                        <td style="padding: 6px 8px; border: 1px solid #000; text-align: center; font-weight: bold;">${Math.round(item.qty * item.sellPrice)}</td>
+                    </tr>
+                `;
+            });
+
+            document.getElementById('invoiceDetailsModal').style.display = 'flex';
+        }
+
+        function viewInvoiceDetails(saleId) {
+            const sale = systemDB.sales.find(s => s.id === saleId);
+            if (!sale) return;
+
+            currentOpenSaleObj = sale;
+            document.getElementById('prevDocTitle').innerText = 'فاتورة مبيعات';
+            document.getElementById('modalStatusText').innerText = 'معتمدة';
+            document.getElementById('modalInvNum').innerText = sale.invNumber;
+            document.getElementById('modalInvDate').innerText = sale.date;
+            document.getElementById('modalCustomerName').innerText = sale.customer || "عميل نقدي";
+
+            const subTotal = sale.subTotal !== undefined ? sale.subTotal : ((sale.totalAmount || 0) + (sale.discount || 0));
+            const discount = sale.discount || 0;
+            const finalTotal = sale.totalAmount || 0;
+            const paidAmount = sale.paidAmount !== undefined ? sale.paidAmount : finalTotal;
+            const remainingDebt = sale.remainingDebt || 0;
+
+            document.getElementById('prevTotalsContainer').innerHTML = `
+                <div style="display: flex; justify-content: space-between;"><span>الإجمالي:</span><b style="direction: ltr;">${Math.round(subTotal)} EGP</b></div>
+                <div style="display: flex; justify-content: space-between;"><span>الخصم:</span><b style="direction: ltr;">${Math.round(discount)} EGP</b></div>
+                <div style="display: flex; justify-content: space-between; font-weight: bold;"><span>الصافي:</span><b style="direction: ltr;">${Math.round(finalTotal)} EGP</b></div>
+                <div style="display: flex; justify-content: space-between;"><span>المدفوع:</span><b style="direction: ltr;">${Math.round(paidAmount)} EGP</b></div>
+                <div style="display: flex; justify-content: space-between;"><span>المتبقي:</span><b style="direction: ltr;">${Math.round(remainingDebt)} EGP</b></div>
+            `;
+
+            document.getElementById('tafqitText').innerText = tafqitArabic(finalTotal);
+
+            const modalTbody = document.getElementById('modalItemsTableBody');
+            modalTbody.innerHTML = '';
+            (sale.items || []).forEach((item, idx) => {
+                modalTbody.innerHTML += `
+                    <tr>
+                        <td style="padding: 6px 8px; border: 1px solid #000; text-align: center;">${idx + 1}</td>
+                        <td style="padding: 6px 8px; border: 1px solid #000; direction: ltr;">${item.code}</td>
+                        <td style="padding: 6px 8px; border: 1px solid #000;">${item.nameAr}</td>
+                        <td style="padding: 6px 8px; border: 1px solid #000; text-align: center;">${item.qty}</td>
+                        <td style="padding: 6px 8px; border: 1px solid #000; text-align: center;">${Math.round(item.sellPrice)}</td>
+                        <td style="padding: 6px 8px; border: 1px solid #000; text-align: center; font-weight: bold;">${Math.round(item.qty * item.sellPrice)}</td>
+                    </tr>
+                `;
+            });
+
+            document.getElementById('invoiceDetailsModal').style.display = 'flex';
+        }
+
+        function printHistoryModalInvoice() {
+            window.print();
+        }
+
+        function closeDetailsModal() {
+            document.getElementById('invoiceDetailsModal').style.display = 'none';
+            currentOpenSaleObj = null;
+        }
+
+        function deleteSaleInvoice(saleId) {
+            if (!confirm("هل أنت متأكد من إلغاء وحذف هذه الفاتورة الرسمية وإعادة الكميات للمخزن؟")) return;
+            const index = systemDB.sales.findIndex(s => s.id === saleId);
+            if (index > -1) {
+                systemDB.sales.splice(index, 1);
+                saveSystemDB();
+                renderSalesHistory();
+                alert("تم إلغاء الفاتورة بنجاح وإعادة الكميات للمخزن! ✅");
+            }
+        }
+
+        function deletePendingInvoice(pendingId) {
+            if (!confirm("هل تريد حذف هذه الفاتورة المعلقة نهائياً؟")) return;
+            const index = (systemDB.pendingSales || []).findIndex(p => p.id === pendingId);
+            if (index > -1) {
+                systemDB.pendingSales.splice(index, 1);
+                saveSystemDB();
+                renderPendingSalesHistory();
+                alert("تم حذف الفاتورة المعلقة بنجاح! ✅");
+            }
+        }
+    </script>
+</body>
+</html>
+```[cite: 11]

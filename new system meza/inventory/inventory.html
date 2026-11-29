@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>المخزن الرئيسي - MEZA GROUP</title>
+    <!-- استدعاء الأيقونات محلياً مباشرة من المجلد الرئيسي -->
+    <link rel="stylesheet" href="../css/all.min.css">
+    <link rel="stylesheet" href="inventory-style.css">
+    <link rel="stylesheet" href="inventory-print.css" media="print">
+    <style>
+        /* تنسيقات الشريط الجانبي القابل للطي والفتح بنعومة */
+        .page-layout {
+            display: flex;
+            gap: 20px;
+            padding: 20px;
+            transition: all 0.35s ease;
+            align-items: flex-start;
+        }
+        .sidebar-actions {
+            width: 270px;
+            flex-shrink: 0;
+            background: rgba(30, 41, 59, 0.85);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow: hidden;
+        }
+        /* حالة إغلاق القائمة الجانبية */
+        .sidebar-actions.collapsed {
+            width: 0;
+            padding: 20px 0;
+            margin-left: -20px;
+            opacity: 0;
+            border: none;
+            pointer-events: none;
+        }
+        .main-workspace {
+            flex-grow: 1;
+            min-width: 0; /* مهم جداً عشان الجدول يتمدد وينكمش براحته */
+            transition: all 0.35s ease;
+        }
+        .sidebar-title {
+            font-size: 0.95rem;
+            color: #38bdf8;
+            font-weight: bold;
+            margin-bottom: 5px;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            padding-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            white-space: nowrap;
+        }
+        .side-btn {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            padding: 12px 15px;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            background: rgba(255, 255, 255, 0.03);
+            color: #f8fafc;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            text-align: right;
+            white-space: nowrap;
+        }
+        .side-btn:hover {
+            transform: translateX(-4px);
+            background: rgba(59, 130, 246, 0.15);
+            border-color: rgba(59, 130, 246, 0.4);
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.2);
+        }
+        .side-btn i {
+            font-size: 1.1rem;
+            width: 24px;
+            text-align: center;
+        }
+        .toggle-sidebar-btn {
+            background: rgba(56, 189, 248, 0.15);
+            color: #38bdf8;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            padding: 8px 14px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+        .toggle-sidebar-btn:hover {
+            background: rgba(56, 189, 248, 0.25);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- الهيدر الرايق والمختصر -->
+    <header>
+        <div style="display: flex; align-items: center; gap: 15px;">
+            <button class="toggle-sidebar-btn" onclick="toggleInventorySidebar()" title="إظهار / إخفاء قائمة العمليات">
+                <i class="fas fa-bars" id="sidebarToggleIcon"></i>
+                <span>عمليات المخزن</span>
+            </button>
+            <div class="page-title"><i class="fas fa-warehouse"></i><span>المخزن الرئيسي</span></div>
+        </div>
+
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <a href="../index.html" class="btn" style="background: rgba(255,255,255,0.08); color: #fff;"><i class="fas fa-home"></i> الرئيسية</a>
+            <a href="../purchases/purchases.html" class="btn" style="background: rgba(59, 130, 246, 0.15); color: #38bdf8;"><i class="fas fa-file-invoice-dollar"></i> المشتريات</a>
+            <a href="../sales/sales.html" class="btn" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b;"><i class="fas fa-cash-register"></i> المبيعات</a>
+            <button onclick="openCalculator()" class="btn" style="background: rgba(16, 185, 129, 0.15); color: #10b981;"><i class="fas fa-calculator"></i> الآلة الحاسبة</button>
+        </div>
+    </header>
+
+    <!-- الهيكل المقسم: شريط جانبي قابل للطي + مساحة العمل الرئيسية -->
+    <div class="page-layout">
+        
+        <!-- الشريط الجانبي "الدلع" (مقفول افتراضياً عشان الجدول ياخد راحته، أو تفتحه بضغطة) -->
+        <div id="inventorySidebar" class="sidebar-actions collapsed">
+            <div class="sidebar-title">
+                <span><i class="fas fa-sliders-h"></i> إجراءات المخزن</span>
+                <button onclick="toggleInventorySidebar()" style="background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 1rem;" title="طي القائمة"><i class="fas fa-times"></i></button>
+            </div>
+            
+            <button class="side-btn" style="color: #ef4444;" onclick="openDamagedModal()">
+                <i class="fas fa-exclamation-triangle" style="color: #ef4444;"></i> تسجيل صنف هالك
+            </button>
+            
+            <button class="side-btn" style="color: #f59e0b;" onclick="openAuditModal()">
+                <i class="fas fa-file-alt" style="color: #f59e0b;"></i> تقرير الجرد الفعلي
+            </button>
+            
+            <button class="side-btn" style="color: #38bdf8;" onclick="openCustomerItemsModal()">
+                <i class="fas fa-list" style="color: #38bdf8;"></i> لستة الأصناف للزبائن
+            </button>
+            
+            <button class="side-btn" style="color: #10b981;" onclick="openKitModal()">
+                <i class="fas fa-object-group" style="color: #10b981;"></i> إضافة صنف مجمع
+            </button>
+            
+            <button class="side-btn" style="color: #a855f7;" onclick="openEditKitNameModal()">
+                <i class="fas fa-pen-to-square" style="color: #a855f7;"></i> تعديل اسم صنف مجمع
+            </button>
+        </div>
+
+        <!-- المحتوى الرئيسي (يتمدد بعرض الشاشة بالكامل عند طي القائمة) -->
+        <div class="main-workspace">
+            
+            <div id="statsContainer" class="stats-container" style="margin-bottom: 20px;">
+                <div class="stats-toggle-bar" onclick="toggleStatsPanel()">
+                    <div style="display: flex; align-items: center; gap: 10px; color: var(--warning); font-weight: bold; font-size: 0.95rem;">
+                        <i class="fas fa-shield-alt" id="statsToggleIcon"></i>
+                        <span>لوحة إحصائيات وأرباح المخزن (اضغط للإظهار / الإخفاء)</span>
+                    </div>
+                    <i class="fas fa-chevron-down" id="statsChevron" style="transition: transform 0.3s;"></i>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="stat-title">إجمالي قيمة المخزن (تكلفة)</div>
+                        <div id="totalInventoryCost" class="stat-value" style="color: #38bdf8;">0 EGP</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-title">إجمالي القيمة البيعية للمخزن</div>
+                        <div id="totalInventorySell" class="stat-value" style="color: #f59e0b;">0 EGP</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-title">الربح المتوقع للمخزن (بعد الهالك)</div>
+                        <div id="totalExpectedProfit" class="stat-value" style="color: #38bdf8;">0 EGP</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="stat-title">الربح النهائي المحقق (بعد خصم الهالك)</div>
+                        <div id="totalRealizedProfit" class="stat-value" style="color: #10b981;">+0 EGP</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i class="fas fa-boxes-stacked" style="color: #10b981;"></i>
+                        <span>أرصدة الأصناف</span>
+                    </div>
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="inventorySearchInput" placeholder="بحث بالكود أو الاسم..." oninput="filterInventoryItems()">
+                    </div>
+                </div>
+                <div style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>م</th>
+                                <th>كود الصنف</th>
+                                <th>اسم الصنف (عربي)</th>
+                                <th>اسم الصنف (إنجليزي)</th>
+                                <th>إجمالي الوارد</th>
+                                <th>الرصيد المتبقي</th>
+                                <th>متوسط التكلفة للقطعة</th>
+                                <th>سعر البيع</th>
+                                <th style="text-align: center;">الإجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventoryTableBody"></tbody>
+                        <tfoot id="inventoryTableFoot" style="background: rgba(255,255,255,0.04); font-weight: bold; border-top: 2px solid var(--border);"></tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- نافذة تسجيل الهالك -->
+    <div id="damagedModal" class="modal-overlay">
+        <div class="modal-card" style="max-width: 550px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 10px;">
+                <h3 style="color: #ef4444; font-size: 1.1rem;"><i class="fas fa-exclamation-triangle"></i> تسجيل صنف تالف / هالك</h3>
+                <button class="btn" style="background: rgba(255,255,255,0.1); color: #fff;" onclick="closeDamagedModal()"><i class="fas fa-times"></i></button>
+            </div>
+            <div style="margin-bottom: 15px;">
+                <label style="font-size: 0.85rem; color: #94a3b8;">اختر الصنف التالف:</label>
+                <select id="damagedItemSelect" style="direction: rtl; text-align: right;">
+                    <option value="">اختر الصنف من المخزن...</option>
+                </select>
+            </div>
+            <div style="margin-bottom: 20px;">
+                <label style="font-size: 0.85rem; color: #94a3b8;">الكمية الهالكة:</label>
+                <input type="number" id="damagedQtyInput" value="1" min="1" step="any" style="direction: ltr; text-align: left;">
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--border); padding-top: 15px;">
+                <button class="btn" style="background: rgba(255,255,255,0.1); color: #fff;" onclick="closeDamagedModal()">إلغاء</button>
+                <button class="btn" style="background: #ef4444; color: #fff;" onclick="saveDamagedItemRecord()">حفظ وخصم من المخزن والأرباح</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة لستة الأصناف للزبائن -->
+    <div id="customerItemsModal" class="modal-overlay">
+        <div class="modal-card" style="max-width: 800px; background: #fff; color: #000;">
+            <div class="no-print" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #cbd5e1; padding-bottom: 10px;">
+                <h3 style="color: #1e293b; font-size: 1.2rem;"><i class="fas fa-list"></i> معاينة لستة الأصناف للزبائن</h3>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn" style="background: #2563eb; color: #fff;" onclick="window.print()"><i class="fas fa-print"></i> طباعة / حفظ PDF</button>
+                    <button class="btn" style="background: #ef4444; color: #fff;" onclick="closeCustomerItemsModal()"><i class="fas fa-times"></i> إغلاق</button>
+                </div>
+            </div>
+            <div style="text-align: center; margin-bottom: 20px;">
+                <h2 style="font-size: 1.5rem; color: #1e293b; margin-bottom: 4px; font-weight: bold;">ابو حمودة للاستيراد</h2>
+                <h3 style="font-size: 1.1rem; color: #475569; font-weight: 600;">قائمة أصناف المنتجات</h3>
+            </div>
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; text-align: right;">
+                    <thead>
+                        <tr style="background: #1e293b; color: #fff;">
+                            <th style="border: 1px solid #cbd5e1; width: 60px; text-align: center; color: #fff; padding: 10px;">م</th>
+                            <th style="border: 1px solid #cbd5e1; width: 200px; text-align: right; color: #fff; padding: 10px;">كود الصنف</th>
+                            <th style="border: 1px solid #cbd5e1; text-align: right; color: #fff; padding: 10px;">اسم الصنف</th>
+                        </tr>
+                    </thead>
+                    <tbody id="customerItemsTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة تقرير الجرد الفعلي -->
+    <div id="inventoryAuditModal" class="modal-overlay">
+        <div class="modal-card">
+            <div class="no-print" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 10px;">
+                <h3 style="color: #f59e0b; font-size: 1.2rem;"><i class="fas fa-clipboard-check"></i> تقرير جرد المخزن الفعلي</h3>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn" style="background: #2563eb; color: #fff;" onclick="window.print()"><i class="fas fa-print"></i> طباعة الجرد</button>
+                    <button class="btn" style="background: rgba(255,255,255,0.1); color: #fff;" onclick="closeAuditModal()"><i class="fas fa-times"></i> إغلاق</button>
+                </div>
+            </div>
+            <div style="text-align: center; margin-bottom: 15px;">
+                <h2 style="font-size: 1.4rem; margin-bottom: 5px;">MEZA GROUP - كشف جرد المخزن</h2>
+                <p id="auditDateDisplay" style="color: var(--text-secondary); font-size: 0.9rem;"></p>
+            </div>
+            <div style="overflow-x: auto;">
+                <table style="width: 100%; border-collapse: collapse; text-align: right;">
+                    <thead>
+                        <tr>
+                            <th style="border: 1px solid rgba(255,255,255,0.2); width: 50px;">م</th>
+                            <th style="border: 1px solid rgba(255,255,255,0.2);">كود الصنف</th>
+                            <th style="border: 1px solid rgba(255,255,255,0.2);">اسم الصنف (عربي / إنجليزي)</th>
+                            <th style="border: 1px solid rgba(255,255,255,0.2); text-align: center;">إجمالي الوارد</th>
+                            <th style="border: 1px solid rgba(255,255,255,0.2); text-align: center;">الكمية المباعة</th>
+                            <th style="border: 1px solid rgba(255,255,255,0.2); text-align: center;">الرصيد المتبقي الفعلي</th>
+                        </tr>
+                    </thead>
+                    <tbody id="auditTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة إضافة صنف مجمع (Kit) -->
+    <div id="kitModal" class="modal-overlay">
+        <div class="modal-card" style="max-width: 700px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 10px;">
+                <h3 style="color: #10b981; font-size: 1.1rem;"><i class="fas fa-object-group"></i> تكوين صنف مجمع جديد (Kit / Bundle)</h3>
+                <button class="btn" style="background: rgba(255,255,255,0.1); color: #fff;" onclick="closeKitModal()"><i class="fas fa-times"></i></button>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
+                <div>
+                    <label style="font-size: 0.85rem; color: #94a3b8;">كود المجموعة:</label>
+                    <input type="text" id="kitCodeInput" placeholder="مثال: KIT-01" style="direction: ltr; text-align: left;">
+                </div>
+                <div>
+                    <label style="font-size: 0.85rem; color: #94a3b8;">اسم المجموعة (عربي):</label>
+                    <input type="text" id="kitNameArInput" placeholder="مثال: طقم صيانة كامل" style="direction: rtl; text-align: right;">
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
+                <div>
+                    <label style="font-size: 0.85rem; color: #94a3b8;">الكمية المتاحة من هذه المجموعة:</label>
+                    <input type="number" id="kitQtyInput" value="1" min="1" style="direction: ltr; text-align: left;">
+                </div>
+                <div>
+                    <label style="font-size: 0.85rem; color: #94a3b8;">سعر البيع الافتراضي للمجموعة (EGP):</label>
+                    <input type="number" id="kitSellPriceInput" placeholder="يترك فارغاً للحساب التلقائي" style="direction: ltr; text-align: left;">
+                </div>
+            </div>
+            <h4 style="font-size: 0.95rem; color: #38bdf8; margin-bottom: 10px;">اختر الأصناف المكونة لهذه المجموعة:</h4>
+            <div id="kitComponentsList" style="display: flex; flex-direction: column; gap: 10px; max-height: 250px; overflow-y: auto; margin-bottom: 20px; padding: 5px;"></div>
+            <button class="btn" style="background: rgba(59, 130, 246, 0.2); color: #38bdf8; margin-bottom: 20px;" onclick="addKitComponentRow()">
+                <i class="fas fa-plus"></i> إضافة صنف فرعي آخر للمجموعة
+            </button>
+            <div style="display: flex; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--border); padding-top: 15px;">
+                <button class="btn" style="background: rgba(255,255,255,0.1); color: #fff;" onclick="closeKitModal()">إلغاء</button>
+                <button class="btn" style="background: #2563eb; color: #fff;" onclick="saveNewKitItem()">حفظ وحفظ المجموعة بالمخزن</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة تعديل اسم صنف مجمع فقط -->
+    <div id="editKitModal" class="modal-overlay" style="z-index: 10050;" onclick="if(event.target === this) closeEditKitModal()">
+        <div style="background: #1e293b; border: 1px solid rgba(168, 85, 247, 0.5); border-radius: 16px; width: 450px; padding: 25px; box-shadow: 0 25px 50px rgba(0,0,0,0.7); direction: rtl;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 10px;">
+                <h3 style="color: #a855f7; font-size: 1.1rem;"><i class="fas fa-pen-to-square"></i> تعديل اسم صنف مجمع (Kit)</h3>
+                <button onclick="closeEditKitModal()" style="background: rgba(255,255,255,0.1); border: none; color: #fff; width: 30px; height: 30px; border-radius: 8px; cursor: pointer;"><i class="fas fa-times"></i></button>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 14px; margin-bottom: 20px;">
+                <div>
+                    <label style="font-size: 0.85rem; color: #94a3b8; display: block; margin-bottom: 5px;">اختر الصنف المجمع المراد تعديله:</label>
+                    <select id="kitSelectDropdown" onchange="onKitSelectedForEdit()" style="width: 100%; padding: 10px; border-radius: 8px; background: #0f172a; border: 1px solid rgba(255,255,255,0.1); color: #fff; direction: rtl; text-align: right;"></select>
+                </div>
+
+                <div>
+                    <label style="font-size: 0.85rem; color: #94a3b8; display: block; margin-bottom: 5px;">اسم الصنف المجمع الجديد (عربي):</label>
+                    <input type="text" id="newKitNameArInput" placeholder="أدخل الاسم الجديد بالعربي..." style="width: 100%; padding: 10px; border-radius: 8px; background: #0f172a; border: 1px solid rgba(255,255,255,0.1); color: #fff; direction: rtl; text-align: right;">
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 10px;">
+                <button onclick="closeEditKitModal()" class="btn" style="background: rgba(255,255,255,0.1); color: #fff; flex: 1; justify-content: center;">إلغاء</button>
+                <button onclick="saveKitNameChanges()" class="btn" style="background: #10b981; color: #fff; flex: 1; justify-content: center;"><i class="fas fa-save"></i> حفظ التعديل</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة حركة تفاصيل الصنف -->
+    <div id="itemMovementModal" class="modal-overlay">
+        <div class="modal-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 10px;">
+                <h3 style="color: #f59e0b; font-size: 1.1rem;"><i class="fas fa-exchange-alt"></i> تقرير حركة الصنف: <span id="movementItemName" style="color: #fff;">-</span></h3>
+                <button class="btn" style="background: rgba(255,255,255,0.1); color: #fff;" onclick="closeMovementModal()"><i class="fas fa-times"></i></button>
+            </div>
+            <div style="margin-bottom: 15px; font-size: 0.9rem; color: var(--text-secondary); display: flex; gap: 20px;">
+                <div>كود الصنف: <b id="movementItemCode" style="color: #38bdf8;">0</b></div>
+                <div>إجمالي الوارد: <b id="movementInitialQty" style="color: #fff;">0</b></div>
+                <div>الرصيد المتبقي حالياً: <b id="movementCurrentQty" style="color: #10b981;">0</b></div>
+            </div>
+            <div style="overflow-x: auto; margin-bottom: 20px;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>نوع الحركة</th>
+                            <th>التاريخ</th>
+                            <th>رقم الفاتورة</th>
+                            <th>جهة التعامل (العميل / المورد)</th>
+                            <th>الكمية الخارجة / الواردة</th>
+                            <th>الرصيد بعد الحركة</th>
+                        </tr>
+                    </thead>
+                    <tbody id="movementTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة تعديل سعر البيع المطور -->
+    <div id="editPriceModal" class="modal-overlay">
+        <div class="modal-card" style="max-width: 450px;">
+            <h3 style="color: #f59e0b; font-size: 1.1rem; margin-bottom: 15px;"><i class="fas fa-edit"></i> تحديث سعر بيع الصنف</h3>
+            <p id="editItemNameDisplay" style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 15px;"></p>
+            
+            <div style="background: rgba(0,0,0,0.3); border: 1px solid var(--border); padding: 12px; border-radius: 10px; margin-bottom: 15px; font-size: 0.85rem; display: grid; gap: 5px;">
+                <div>سعر الشراء بالدولار: <strong id="modalInfoBuyUSD" style="color: #f59e0b; direction: ltr; display: inline-block;">0.00 $</strong></div>
+                <div>التكلفة النهائية للقطعة (بالمصري متضمنة المصاريف): <strong id="modalInfoCostEGP" style="color: #10b981; direction: ltr; display: inline-block;">0.00 ج.م</strong></div>
+            </div>
+
+            <label style="font-size: 0.85rem; color: #94a3b8;">سعر البيع الجديد (ج.م):</label>
+            <input type="number" id="customSellPriceInput" step="any" placeholder="أدخل سعر البيع..." lang="en" inputmode="numeric">
+            
+            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+                <button class="btn" style="background: rgba(255,255,255,0.1); color: #fff;" onclick="closeEditModal()">إلغاء</button>
+                <button class="btn" style="background: #2563eb; color: #fff;" onclick="saveCustomSellPrice()">حفظ السعر</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة الآلة الحاسبة -->
+    <div id="calcModal" class="modal-overlay" style="z-index: 10001;" onclick="if(event.target === this) closeCalculator()">
+        <div style="background: #1e293b; border: 1px solid rgba(59, 130, 246, 0.4); border-radius: 20px; width: 320px; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.6); direction: ltr;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; direction: rtl;">
+                <span style="color: #38bdf8; font-weight: bold; font-size: 0.95rem;"><i class="fas fa-calculator"></i> آلة حاسبة سريعة</span>
+                <button onclick="closeCalculator()" style="background: rgba(255,255,255,0.1); border: none; color: #fff; width: 28px; height: 28px; border-radius: 8px; cursor: pointer;"><i class="fas fa-times"></i></button>
+            </div>
+            <div id="calcScreen" style="width: 100%; background: #0f172a; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 15px; text-align: right; font-size: 1.8rem; font-weight: bold; color: #fff; margin-bottom: 15px; font-family: monospace; overflow-x: auto; direction: ltr; min-height: 62px;">0</div>
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; direction: ltr;">
+                <button onclick="calcClear()" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(239, 68, 68, 0.2); color: #ef4444;">C</button>
+                <button onclick="calcBackspace()" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(59, 130, 246, 0.2); color: #38bdf8;"><i class="fas fa-backspace"></i></button>
+                <button onclick="calcAppend('/')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(59, 130, 246, 0.2); color: #38bdf8;">÷</button>
+                <button onclick="calcAppend('*')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(59, 130, 246, 0.2); color: #38bdf8;">×</button>
+
+                <button onclick="calcAppend('7')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">7</button>
+                <button onclick="calcAppend('8')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">8</button>
+                <button onclick="calcAppend('9')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">9</button>
+                <button onclick="calcAppend('-')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(59, 130, 246, 0.2); color: #38bdf8;">-</button>
+
+                <button onclick="calcAppend('4')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">4</button>
+                <button onclick="calcAppend('5')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">5</button>
+                <button onclick="calcAppend('6')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">6</button>
+                <button onclick="calcAppend('+')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(59, 130, 246, 0.2); color: #38bdf8;">+</button>
+
+                <button onclick="calcAppend('1')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">1</button>
+                <button onclick="calcAppend('2')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">2</button>
+                <button onclick="calcAppend('3')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">3</button>
+                <button onclick="calcAppend('.')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">.</button>
+
+                <button onclick="calcAppend('0')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">0</button>
+                <button onclick="calcAppend('00')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">00</button>
+                <button onclick="calcEqual()" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: #10b981; color: #fff; grid-column: span 2;">=</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- كود الجافاسكريبت الصغير لفتح وطي القائمة الجانبية -->
+    <script>
+        function toggleInventorySidebar() {
+            const sidebar = document.getElementById('inventorySidebar');
+            sidebar.classList.toggle('collapsed');
+        }
+    </script>
+
+    <!-- الملفات البرمجية المحلية -->
+    <script src="../database.js"></script>
+    <script src="inventory-table.js"></script>
+    <script src="inventory-action.js"></script>
+</body>
+</html>

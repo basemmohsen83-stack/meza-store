@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مركز التقارير الشامل - MEZA GROUP</title>
+    <!-- استدعاء الأيقونات محلياً وملفات الستايل المنفصلة -->
+    <link rel="stylesheet" href="../css/all.min.css">
+    <link rel="stylesheet" href="reports-style.css">
+    <link rel="stylesheet" href="reports-print.css" media="print">
+</head>
+<body>
+
+    <aside>
+        <div class="aside-header">
+            <i class="fas fa-chart-pie"></i>
+            <span>نظام التقارير الشامل</span>
+        </div>
+        <div class="aside-menu">
+            <button class="menu-btn active" onclick="switchReport('sales', this)"><i class="fas fa-cash-register"></i> تقرير المبيعات</button>
+            <button class="menu-btn" onclick="switchReport('profits', this)"><i class="fas fa-hand-holding-dollar"></i> تقرير الأرباح (صافي الربح)</button>
+            <button class="menu-btn" onclick="switchReport('expenses', this)"><i class="fas fa-file-invoice-dollar"></i> تقرير المصاريف</button>
+            <button class="menu-btn" onclick="switchReport('containers', this)"><i class="fas fa-ship"></i> تقرير الحاويات</button>
+            <button class="menu-btn" onclick="switchReport('inventory', this)"><i class="fas fa-warehouse"></i> تقرير المخازن</button>
+            <button class="menu-btn" onclick="switchReport('customers', this)"><i class="fas fa-users"></i> تقرير العملاء</button>
+            
+            <button class="menu-btn secret-btn" onclick="openOldModalReport()"><i class="fas fa-user-secret"></i> التقرير القديم والسجل السري</button>
+        </div>
+    </aside>
+
+    <main>
+        <div class="top-bar no-print">
+            <div class="page-title" id="currentReportTitle"><i class="fas fa-chart-line"></i> تقرير المبيعات</div>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <a href="../index.html" class="btn" style="background: rgba(255,255,255,0.1); color: #fff;"><i class="fas fa-home"></i> الرئيسية</a>
+                <button class="btn" onclick="openCalculator()" style="background: rgba(59, 130, 246, 0.2); color: #38bdf8;"><i class="fas fa-calculator"></i> الآلة الحاسبة</button>
+                <button class="btn btn-primary" onclick="window.print()"><i class="fas fa-print"></i> طباعة / حفظ PDF</button>
+            </div>
+        </div>
+
+        <div id="salesSection" class="report-section active">
+            <div class="card">
+                <div class="card-header"><h3>سجل فواتير وحركات المبيعات</h3></div>
+                <div class="card-body" style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 50px;">م</th>
+                                <th>رقم الفاتورة</th>
+                                <th>التاريخ</th>
+                                <th>العميل</th>
+                                <th>إجمالي المبلغ</th>
+                                <th>الربح المحقق</th>
+                            </tr>
+                        </thead>
+                        <tbody id="salesReportTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="profitsSection" class="report-section">
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 20px;">
+                <div class="card" style="padding: 20px; text-align: center; margin:0;">
+                    <div style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 5px;">إجمالي أرباح المبيعات</div>
+                    <div id="grossProfitDisplay" style="font-size: 1.4rem; font-weight: bold; color: var(--accent); direction: ltr;">0 EGP</div>
+                </div>
+                <div class="card" style="padding: 20px; text-align: center; margin:0;">
+                    <div style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 5px;">إجمالي تكلفة الهالك والتالف</div>
+                    <div id="totalDamagedCostDisplay" style="font-size: 1.4rem; font-weight: bold; color: var(--danger); direction: ltr;">0 EGP</div>
+                </div>
+                <div class="card" style="padding: 20px; text-align: center; margin:0; border: 1px dashed var(--accent);">
+                    <div style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 5px;">صافي الربح النهائي (بعد الهالك)</div>
+                    <div id="netProfitAfterDamageDisplay" style="font-size: 1.5rem; font-weight: bold; color: #38bdf8; direction: ltr;">0 EGP</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header"><h3>سجل الأصناف الهالكة المخصومة من الأرباح</h3></div>
+                <div class="card-body" style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 50px;">م</th>
+                                <th>كود الصنف</th>
+                                <th>اسم الصنف</th>
+                                <th>الكمية التالفة</th>
+                                <th>تكلفة الوحدة</th>
+                                <th>إجمالي التكلفة المخصومة</th>
+                                <th>التاريخ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="damagedReportTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="expensesSection" class="report-section">
+            <div class="card">
+                <div class="card-header"><h3>مصاريف الحاويات والتشغيل (جمارك، نقل، نثريات)</h3></div>
+                <div class="card-body" style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 50px;">م</th>
+                                <th>رقم الفاتورة / الحاوية</th>
+                                <th>التاريخ</th>
+                                <th>مصاريف الشحن ($)</th>
+                                <th>الجمارك (ج.م)</th>
+                                <th>النقل (ج.م)</th>
+                                <th>النثريات (ج.م)</th>
+                                <th>إجمالي المصاريف</th>
+                            </tr>
+                        </thead>
+                        <tbody id="expensesReportTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="containersSection" class="report-section">
+            <div class="card" style="padding: 20px; margin-bottom: 20px;">
+                <label style="font-size: 0.9rem; color: var(--text-secondary); display: block; margin-bottom: 8px;">اختر الحاوية / الفاتورة:</label>
+                <select id="reportContainerSelect" onchange="renderContainerReportDetails()" style="background: rgba(0,0,0,0.3); border: 1px solid var(--border); color:#fff; padding:10px; border-radius:8px; width:100%;"></select>
+            </div>
+            <div class="card">
+                <div class="card-header"><h3 id="containerCardTitle">تفاصيل الحاوية</h3></div>
+                <div class="card-body" id="containerReportDetailsBody"></div>
+            </div>
+        </div>
+
+        <div id="inventorySection" class="report-section">
+            <div class="card">
+                <div class="card-header"><h3>حالة أرصدة المخزن الحالية</h3></div>
+                <div class="card-body" style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 50px;">م</th>
+                                <th>كود الصنف</th>
+                                <th>اسم الصنف</th>
+                                <th>الوارد</th>
+                                <th>المتبقي</th>
+                                <th>متوسط التكلفة</th>
+                                <th>سعر البيع</th>
+                            </tr>
+                        </thead>
+                        <tbody id="inventoryReportTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="customersSection" class="report-section">
+            <div class="card">
+                <div class="card-header"><h3>حركات العملاء والديون والمشتريات</h3></div>
+                <div class="card-body" style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width: 50px;">م</th>
+                                <th>اسم العميل</th>
+                                <th>عدد الفواتير</th>
+                                <th>إجمالي المشتريات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="customersReportTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- نافذة المودال القديمة -->
+    <div id="reportsModal" class="rep-modal-overlay" onclick="if(event.target === this) closeReportsModal()">
+        <div class="rep-modal-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 15px;">
+                <h3 style="color: #06b6d4; font-size: 1.25rem;"><i class="fas fa-chart-pie"></i> تقارير حركة البيع والمخزن والمكسب والسجل السري</h3>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <button onclick="openSecretPasswordModal()" style="background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.4); color: var(--danger); padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-weight: bold;" title="سجل الرقابة السري">
+                        <i class="fas fa-lock"></i> سجل التدقيق السري
+                    </button>
+                    <button onclick="closeReportsModal()" style="background: rgba(255, 255, 255, 0.1); border: none; color: #fff; padding: 8px 15px; border-radius: 8px; cursor: pointer; font-weight: bold;"><i class="fas fa-times"></i> إغلاق</button>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 25px;">
+                <div style="background: rgba(0,0,0,0.25); padding: 16px; border-radius: 12px; border: 1px solid var(--border);">
+                    <div style="font-size: 0.8rem; color: var(--text-secondary);">إجمالي المبيعات</div>
+                    <div id="repTotalSales" style="font-size: 1.25rem; font-weight: bold; color: var(--warning); direction: ltr; margin-top: 5px;">0 EGP</div>
+                </div>
+                <div style="background: rgba(0,0,0,0.25); padding: 16px; border-radius: 12px; border: 1px solid var(--border);">
+                    <div style="font-size: 0.8rem; color: var(--text-secondary);">تكلفة البضاعة المباعة / المشتريات</div>
+                    <div id="repTotalPurchases" style="font-size: 1.25rem; font-weight: bold; color: var(--blue-accent); direction: ltr; margin-top: 5px;">0 EGP</div>
+                </div>
+                <div style="background: rgba(0,0,0,0.25); padding: 16px; border-radius: 12px; border: 1px solid var(--border);">
+                    <div style="font-size: 0.8rem; color: var(--text-secondary);">صافي المكسب / الخسارة</div>
+                    <div id="repNetProfit" style="font-size: 1.25rem; font-weight: bold; color: var(--accent); direction: ltr; margin-top: 5px;">0 EGP</div>
+                </div>
+                <div style="background: rgba(0,0,0,0.25); padding: 16px; border-radius: 12px; border: 1px solid var(--border);">
+                    <div style="font-size: 0.8rem; color: var(--text-secondary);">قيمة بضاعة المخزن الحالية</div>
+                    <div id="repInventoryValue" style="font-size: 1.25rem; font-weight: bold; color: #ec4899; direction: ltr; margin-top: 5px;">0 EGP</div>
+                </div>
+            </div>
+
+            <h4 style="font-size: 1rem; color: var(--warning); margin-bottom: 8px;"><i class="fas fa-boxes-stacked"></i> تقرير الأصناف الراكدة:</h4>
+            <div style="overflow-x: auto; max-height: 200px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 20px;">
+                <table class="rep-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 50px;">م</th>
+                            <th>كود الصنف</th>
+                            <th>اسم الصنف</th>
+                            <th>سعر الشراء / التكلفة</th>
+                            <th>سعر البيع</th>
+                            <th>الكمية بالمخزن</th>
+                        </tr>
+                    </thead>
+                    <tbody id="stagnantItemsBody"></tbody>
+                </table>
+            </div>
+
+            <!-- السجل السري -->
+            <div id="secretAuditContainer" style="display: none; background: rgba(239, 68, 68, 0.06); border: 1px solid rgba(239, 68, 68, 0.35); border-radius: 14px; padding: 20px; margin-top: 20px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 10px;">
+                    <h4 style="color: var(--danger); font-size: 1.05rem;"><i class="fas fa-user-secret"></i> السجل السري لحركة التعديلات والمتغيرات الشاملة</h4>
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <button id="sendEmailBtn" onclick="sendReportToMyEmail()" style="background: rgba(16, 185, 129, 0.2); border: 1px solid rgba(16, 185, 129, 0.5); color: #34d399; padding: 5px 12px; border-radius: 6px; cursor: pointer; font-size: 0.8rem; font-weight: bold;">
+                            <i class="fas fa-envelope"></i> إرسال التقرير للإيميل الآن
+                        </button>
+                        <button onclick="openChangeSecretPinModal()" style="background: rgba(59, 130, 246, 0.2); border: 1px solid rgba(59, 130, 246, 0.4); color: #38bdf8; padding: 5px 12px; border-radius: 6px; cursor: pointer; font-size: 0.8rem; font-weight: bold;">
+                            <i class="fas fa-key"></i> تغيير كلمة المرور
+                        </button>
+                        <button onclick="document.getElementById('secretAuditContainer').style.display='none'" style="background: rgba(255,255,255,0.1); border: none; color: #fff; padding: 5px 12px; border-radius: 6px; cursor: pointer; font-size: 0.8rem;">إخفاء السجل</button>
+                    </div>
+                </div>
+                <div style="overflow-x: auto; max-height: 360px; border: 1px solid var(--border); border-radius: 8px;">
+                    <table class="rep-table">
+                        <thead>
+                            <tr>
+                                <th>التوقيت والفاصل الزمني</th>
+                                <th>نوع الحركة / التنبيه</th>
+                                <th>التفاصيل والملخص</th>
+                                <th>فارق الإجمالي</th>
+                                <th style="text-align: center;">الفحص الدقيق</th>
+                            </tr>
+                        </thead>
+                        <tbody id="secretAuditBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة إدخال الباسورد السري -->
+    <div id="secretPasswordModal" class="rep-modal-overlay" style="z-index: 10005;" onclick="if(event.target === this) closeSecretPasswordModal()">
+        <div style="background: #1e293b; border: 1px solid rgba(239, 68, 68, 0.5); border-radius: 16px; width: 380px; padding: 25px; box-shadow: 0 25px 50px rgba(0,0,0,0.7); text-align: center;">
+            <div style="width: 55px; height: 55px; background: rgba(239, 68, 68, 0.15); color: var(--danger); border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 1.5rem; margin: 0 auto 15px auto;">
+                <i class="fas fa-shield-halved"></i>
+            </div>
+            <h3 style="color: #fff; margin-bottom: 8px; font-size: 1.15rem;">دخول السجل الرقابي السري</h3>
+            <p style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 18px;">أدخل كلمة المرور السرية لعرض سجل التعديلات والمتغيرات الشامل</p>
+            <input type="password" id="secretPinInput" placeholder="••••••••" onkeydown="if(event.key==='Enter') verifySecretPin()" style="width: 100%; padding: 12px; border-radius: 10px; border: 1px solid rgba(239, 68, 68, 0.4); background: #0f172a; color: #fff; font-size: 1.3rem; text-align: center; letter-spacing: 6px; margin-bottom: 18px; outline: none; direction: ltr;">
+            <div style="display: flex; gap: 10px; justify-content: center;">
+                <button onclick="closeSecretPasswordModal()" class="btn" style="background: rgba(255,255,255,0.1); color: #fff; flex: 1; justify-content: center;">إلغاء</button>
+                <button onclick="verifySecretPin()" class="btn" style="background: var(--danger); color: #fff; flex: 1; justify-content: center;"><i class="fas fa-unlock"></i> فتح السجل</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة تغيير الباسورد السري -->
+    <div id="changePinModal" class="rep-modal-overlay" style="z-index: 10006;" onclick="if(event.target === this) closeChangeSecretPinModal()">
+        <div style="background: #1e293b; border: 1px solid rgba(59, 130, 246, 0.5); border-radius: 16px; width: 400px; padding: 25px; box-shadow: 0 25px 50px rgba(0,0,0,0.7);">
+            <h3 style="color: #38bdf8; margin-bottom: 15px; font-size: 1.1rem; text-align: center;"><i class="fas fa-key"></i> تغيير كلمة المرور السرية</h3>
+            <div style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 18px;">
+                <div>
+                    <label style="font-size: 0.8rem; color: var(--text-secondary); display: block; margin-bottom: 4px;">كلمة المرور الحالية:</label>
+                    <input type="password" id="oldPinInput" placeholder="••••" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: #fff; text-align: center; letter-spacing: 4px; direction: ltr;">
+                </div>
+                <div>
+                    <label style="font-size: 0.8rem; color: var(--text-secondary); display: block; margin-bottom: 4px;">كلمة المرور الجديدة:</label>
+                    <input type="password" id="newPinInput" placeholder="••••" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: #fff; text-align: center; letter-spacing: 4px; direction: ltr;">
+                </div>
+                <div>
+                    <label style="font-size: 0.8rem; color: var(--text-secondary); display: block; margin-bottom: 4px;">تأكيد كلمة المرور الجديدة:</label>
+                    <input type="password" id="confirmNewPinInput" placeholder="••••" onkeydown="if(event.key==='Enter') saveNewSecretPin()" style="width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: #fff; text-align: center; letter-spacing: 4px; direction: ltr;">
+                </div>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <button onclick="closeChangeSecretPinModal()" class="btn" style="background: rgba(255,255,255,0.1); color: #fff; flex: 1; justify-content: center;">إلغاء</button>
+                <button onclick="saveNewSecretPin()" class="btn btn-primary" style="flex: 1; justify-content: center;"><i class="fas fa-save"></i> حفظ التغيير</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة المقارنة التفصيلية -->
+    <div id="auditDiffModal" class="rep-modal-overlay" style="z-index: 10007;" onclick="if(event.target === this) closeAuditDiffModal()">
+        <div class="rep-modal-card" style="max-width: 1200px; border: 1px solid rgba(239, 68, 68, 0.5);">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 1px solid var(--border); padding-bottom: 15px; margin-bottom: 16px; gap: 15px;">
+                <div>
+                    <h3 id="diffModalTitle" style="color: var(--danger); font-size: 1.2rem;"><i class="fas fa-code-compare"></i> فحص التغييرات الدقيقة في الفاتورة</h3>
+                    <p id="diffModalSub" style="color: var(--text-secondary); font-size: 0.85rem; margin-top: 4px;"></p>
+                    <div id="diffTimingBanner" style="margin-top: 8px;"></div>
+                </div>
+                <button onclick="closeAuditDiffModal()" class="btn" style="background: rgba(255,255,255,0.1); color: #fff;"><i class="fas fa-times"></i> إغلاق</button>
+            </div>
+
+            <div id="diffChangesSummaryBox" style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.4); border-radius: 12px; padding: 14px 18px; margin-bottom: 18px;"></div>
+
+            <div id="diffComparisonGrid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                <div style="background: rgba(16, 185, 129, 0.05); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 12px; padding: 16px;">
+                    <h4 style="color: var(--accent); margin-bottom: 12px; border-bottom: 1px solid rgba(16, 185, 129, 0.2); padding-bottom: 8px;">
+                        <i class="fas fa-print"></i> الحالة الأصلية (قبل التعديل)
+                    </h4>
+                    <div id="beforeInvoiceBox"></div>
+                </div>
+
+                <div style="background: rgba(239, 68, 68, 0.06); border: 1px solid rgba(239, 68, 68, 0.35); border-radius: 12px; padding: 16px;">
+                    <h4 style="color: var(--danger); margin-bottom: 12px; border-bottom: 1px solid rgba(239, 68, 68, 0.25); padding-bottom: 8px;">
+                        <i class="fas fa-pen-to-square"></i> الحالة الجديدة (بعد التعديل والحفظ)
+                    </h4>
+                    <div id="afterInvoiceBox"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- موديول الحاسبة -->
+    <div id="calcModal" class="rep-modal-overlay" onclick="if(event.target === this) closeCalculator()" style="z-index: 10001;">
+        <div style="background: #1e293b; border: 1px solid rgba(59, 130, 246, 0.4); border-radius: 20px; width: 320px; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.6); direction: ltr;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; direction: rtl;">
+                <span style="color: #38bdf8; font-weight: bold;"><i class="fas fa-calculator"></i> آلة حاسبة سريعة</span>
+                <button onclick="closeCalculator()" style="background: rgba(255,255,255,0.1); border: none; color: #fff; width: 28px; height: 28px; border-radius: 8px; cursor: pointer;"><i class="fas fa-times"></i></button>
+            </div>
+            <div id="calcScreen" style="width: 100%; background: #0f172a; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 15px; text-align: right; font-size: 1.8rem; font-weight: bold; color: #fff; margin-bottom: 15px; font-family: monospace; direction: ltr; min-height: 62px;">0</div>
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; direction: ltr;">
+                <button onclick="calcClear()" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(239, 68, 68, 0.2); color: #ef4444;">C</button>
+                <button onclick="calcBackspace()" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(59, 130, 246, 0.2); color: #38bdf8;"><i class="fas fa-backspace"></i></button>
+                <button onclick="calcAppend('/')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(59, 130, 246, 0.2); color: #38bdf8;">÷</button>
+                <button onclick="calcAppend('*')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(59, 130, 246, 0.2); color: #38bdf8;">×</button>
+                <button onclick="calcAppend('7')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">7</button>
+                <button onclick="calcAppend('8')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">8</button>
+                <button onclick="calcAppend('9')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">9</button>
+                <button onclick="calcAppend('-')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(59, 130, 246, 0.2); color: #38bdf8;">-</button>
+                <button onclick="calcAppend('4')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">4</button>
+                <button onclick="calcAppend('5')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">5</button>
+                <button onclick="calcAppend('6')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">6</button>
+                <button onclick="calcAppend('+')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(59, 130, 246, 0.2); color: #38bdf8;">+</button>
+                <button onclick="calcAppend('1')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">1</button>
+                <button onclick="calcAppend('2')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">2</button>
+                <button onclick="calcAppend('3')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">3</button>
+                <button onclick="calcAppend('.')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">.</button>
+                <button onclick="calcAppend('0')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">0</button>
+                <button onclick="calcAppend('00')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">00</button>
+                <button onclick="calcEqual()" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: var(--accent); color: #fff; grid-column: span 2;">=</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ربط قاعدة البيانات والملفات البرمجية المنفصلة -->
+    <script src="../database.js"></script>
+    <script src="reports-action.js"></script>
+    <script src="audit-action.js"></script>
+</body>
+</html>

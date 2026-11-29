@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MEZA GROUP - لوحة التحكم الرئيسية</title>
+    <!-- استدعاء الأيقونات وملفات الستايل المنفصلة -->
+    <link rel="stylesheet" href="css/all.min.css">
+    <link rel="stylesheet" href="index-style.css">
+</head>
+<body>
+
+    <!-- الهيدر واللوجو -->
+    <header>
+        <div style="width: 130px;"></div>
+        <div class="brand-logo">
+            <i class="fas fa-layer-group"></i>
+            <span>MEZA GROUP</span>
+        </div>
+        <button class="calc-trigger-btn" onclick="openCalculator()">
+            <i class="fas fa-calculator"></i>
+            <span>آلة حاسبة</span>
+        </button>
+    </header>
+
+    <!-- الحاوية الرئيسية -->
+    <div class="dashboard-container">
+        
+        <!-- القائمة الجانبية الأنيقة (تم تحديث الأيقونات بالكامل لأشكال مودرن نظيفة) -->
+        <div class="sidebar">
+            <div class="sidebar-title">الأقسام الرئيسية</div>
+            
+            <a href="sales/sales.html" class="nav-btn btn-sales">
+                <i class="fas fa-cash-register"></i>
+                <span>فاتورة جديدة</span>
+            </a>
+
+            <a href="inventory/inventory.html" class="nav-btn btn-inventory">
+                <i class="fas fa-boxes-stacked"></i>
+                <span>المخزن الرئيسي</span>
+            </a>
+
+            <a href="sales/sales_history.html" class="nav-btn btn-history">
+                <i class="fas fa-clock-rotate-left"></i>
+                <span>سجل المبيعات والفواتير</span>
+            </a>
+
+            <a href="purchases/purchases.html" class="nav-btn btn-purchases">
+                <i class="fas fa-cart-shopping"></i>
+                <span>فواتير المشتريات</span>
+            </a>
+
+            <a href="customers/customers.html" class="nav-btn btn-customers">
+                <i class="fas fa-address-book"></i>
+                <span>حسابات العملاء</span>
+            </a>
+
+            <a href="accounts/accounts.html" class="nav-btn btn-accounts">
+                <i class="fas fa-vault"></i>
+                <span>الحسابات والخزنة</span>
+            </a>
+
+            <a href="reports/reports.html" class="nav-btn btn-reports" style="text-decoration: none;">
+                <i class="fas fa-chart-line"></i>
+                <span>التقارير والأرباح</span>
+            </a>
+
+            <hr style="border: 0; border-top: 1px solid rgba(255,255,255,0.1); margin: 5px 0;">
+            <div class="sidebar-title">الأمان والبيانات</div>
+
+            <button onclick="exportBackup()" class="nav-btn btn-backup" style="width: 100%;">
+                <i class="fas fa-cloud-arrow-down"></i>
+                <span>حفظ نسخة احتياطية</span>
+            </button>
+
+            <input type="file" id="restoreFileInput" accept=".json" style="display: none;" onchange="importBackup(event)">
+            <button onclick="document.getElementById('restoreFileInput').click()" class="nav-btn btn-restore" style="width: 100%;">
+                <i class="fas fa-rotate"></i>
+                <span>استرجاع نسخة</span>
+            </button>
+        </div>
+
+        <!-- منطقة العرض وسط الشاشة -->
+        <main class="main-display">
+            
+            <!-- الساعة الاحترافية في المنتصف -->
+            <div class="clock-card">
+                <div id="liveClock" class="digital-clock">00:00:00 AM</div>
+                <div id="liveDate" class="date-display">
+                    <i class="fas fa-calendar-days" style="color: var(--warning);"></i>
+                    <span>جاري تحميل التاريخ...</span>
+                </div>
+            </div>
+
+            <!-- إحصائيات سريعة نظيفة -->
+            <div class="quick-stats">
+                <div class="stat-card">
+                    <span class="stat-title"><i class="fas fa-cubes" style="color: var(--blue-accent);"></i> أصناف المخزن</span>
+                    <span id="statItemsCount" class="stat-value">0</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-title"><i class="fas fa-file-invoice-dollar" style="color: var(--accent);"></i> فواتير المبيعات</span>
+                    <span id="statSalesCount" class="stat-value">0</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-title"><i class="fas fa-wallet" style="color: var(--warning);"></i> إجمالي المبيعات</span>
+                    <span id="statTotalRevenue" class="stat-value">0 EGP</span>
+                </div>
+            </div>
+
+        </main>
+
+    </div>
+
+    <!-- نافذة الآلة الحاسبة المنبثقة -->
+    <div id="calcModal" class="calc-modal-overlay" onclick="if(event.target === this) closeCalculator()">
+        <div class="calc-box">
+            <div class="calc-header">
+                <span style="color: #38bdf8; font-weight: bold; font-size: 0.95rem;"><i class="fas fa-calculator"></i> آلة حاسبة سريعة</span>
+                <button onclick="closeCalculator()" style="background: rgba(255,255,255,0.1); border: none; color: #fff; width: 28px; height: 28px; border-radius: 8px; cursor: pointer;"><i class="fas fa-xmark"></i></button>
+            </div>
+            <div id="calcScreen" class="calc-screen">0</div>
+            <div class="calc-keys">
+                <button class="c-btn c-clear" onclick="calcClear()">C</button>
+                <button class="c-btn c-op" onclick="calcBackspace()"><i class="fas fa-delete-left"></i></button>
+                <button class="c-btn c-op" onclick="calcAppend('/')">÷</button>
+                <button class="c-btn c-op" onclick="calcAppend('*')">×</button>
+
+                <button class="c-btn" onclick="calcAppend('7')">7</button>
+                <button class="c-btn" onclick="calcAppend('8')">8</button>
+                <button class="c-btn" onclick="calcAppend('9')">9</button>
+                <button class="c-btn c-op" onclick="calcAppend('-')">-</button>
+
+                <button class="c-btn" onclick="calcAppend('4')">4</button>
+                <button class="c-btn" onclick="calcAppend('5')">5</button>
+                <button class="c-btn" onclick="calcAppend('6')">6</button>
+                <button class="c-btn c-op" onclick="calcAppend('+')">+</button>
+
+                <button class="c-btn" onclick="calcAppend('1')">1</button>
+                <button class="c-btn" onclick="calcAppend('2')">2</button>
+                <button class="c-btn" onclick="calcAppend('3')">3</button>
+                <button class="c-btn" onclick="calcAppend('.')">.</button>
+
+                <button class="c-btn" onclick="calcAppend('0')">0</button>
+                <button class="c-btn" onclick="calcAppend('00')">00</button>
+                <button class="c-btn c-eq" onclick="calcEqual()">=</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ربط قاعدة البيانات والملف البرمجي المنفصل -->
+    <script src="database.js"></script>
+    <script src="index-action.js"></script>
+</body>
+</html>
+```[cite: 3]
+
+خد الكود ده حطه في ملف **`index_main.html`** عندك، وافتح البرنامج وهتلاقي الأيقونات كلها بقت مرسومة برسمة حديثة ومودرن جداً بعيداً عن الأشكال القديمة تماماً، ومقاسات الشاشة وسكرولها ثابتين زي ما هما من غير أي لعب! طمني الدنيا ظبطت معاك وريحتك ولا إيه.

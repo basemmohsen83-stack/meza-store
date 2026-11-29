@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الحسابات والمصروفات والمسحوبات - MEZA GROUP</title>
+    <!-- استدعاء الأيقونات محلياً وملفات الستايل المنفصلة -->
+    <link rel="stylesheet" href="../css/all.min.css">
+    <link rel="stylesheet" href="accounts-style.css">
+    <link rel="stylesheet" href="accounts-print.css" media="print">
+</head>
+<body>
+
+    <aside class="no-print">
+        <div class="aside-header">
+            <i class="fas fa-vault"></i>
+            <span>الحسابات والمصروفات</span>
+        </div>
+        <div class="aside-menu">
+            <a href="../index.html" class="menu-btn home-top-btn"><i class="fas fa-home"></i> العودة للرئيسية</a>
+
+            <button class="menu-btn active" onclick="switchAccountTab('containersTab', this)"><i class="fas fa-ship"></i> حسابات الحاويات والدفعات</button>
+            <button class="menu-btn" onclick="switchAccountTab('internalExpensesTab', this)"><i class="fas fa-receipt"></i> المصروفات الداخلية</button>
+            <button class="menu-btn" onclick="switchAccountTab('withdrawalsTab', this)"><i class="fas fa-hand-holding-dollar"></i> المسحوبات</button>
+            <button class="menu-btn" onclick="switchAccountTab('monthlyTab', this)"><i class="fas fa-calendar-check"></i> التقفيل والملخص الشهري</button>
+        </div>
+    </aside>
+
+    <main>
+        <div class="top-bar no-print">
+            <div class="page-title" id="accHeaderTitle"><i class="fas fa-ship"></i> حسابات الحاويات والدفعات متعددة العملات</div>
+            <button class="btn btn-primary" onclick="window.print()"><i class="fas fa-print"></i> طباعة القسم الحالي</button>
+        </div>
+
+        <!-- القسم الأول: حسابات الحاويات والدفعات -->
+        <div id="containersTab" class="tab-section active">
+            <div class="card">
+                <div class="card-header"><i class="fas fa-box-open"></i> اختيار الحاوية / الفاتورة الاستيرادية</div>
+                <div class="card-body">
+                    <div class="form-group" style="max-width: 450px;">
+                        <label>اختر الحاوية المسجلة في المشتريات:</label>
+                        <select id="accountContainerSelect" class="form-control" style="direction: rtl;" onchange="loadContainerAccountData()"></select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ملخص أرقام الحاوية -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-title">قيمة الفاتورة والشحن ($)</div>
+                    <div id="accTotalInvUSD" class="stat-value" style="color: var(--warning);">0.00 $</div>
+                    <div class="stat-sub">صافي مستحقات المورد بالدولار</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-title">إجمالي المصاريف المحلية + العمولات</div>
+                    <div id="accTotalLocalExpEGP" class="stat-value" style="color: #38bdf8;">0.00 EGP</div>
+                    <div id="accCommissionsBreakdown" class="stat-sub">شامل 0 ج.م عمولات بنكية</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-title">إجمالي المدفوع للمورد (ج.م)</div>
+                    <div id="accTotalPaidEGP" class="stat-value" style="color: var(--accent);">0.00 EGP</div>
+                    <div id="accTotalPaidUSDSub" class="stat-sub">0.00 $ مسدد من الفاتورة</div>
+                </div>
+                <div class="stat-card" style="border: 1px dashed var(--danger);">
+                    <div class="stat-title">المتبقي الآجل للمورد ($)</div>
+                    <div id="accRemainingUSD" class="stat-value" style="color: var(--danger);">0.00 $</div>
+                    <div class="stat-sub">غير شامل العمولات البنكية</div>
+                </div>
+            </div>
+
+            <!-- جدول تسجيل الدفعات والعمولات -->
+            <div class="card">
+                <div class="card-header"><i class="fas fa-money-bill-transfer"></i> تسجيل الدفعات والعمولات البنكية</div>
+                <div class="card-body">
+                    <!-- 1. العربون -->
+                    <div class="payment-row-grid">
+                        <div class="form-group">
+                            <label style="color: #38bdf8;">1. دفعة العربون (Deposit) بالدولار:</label>
+                            <input type="number" id="depositUSD" class="form-control" placeholder="0.00" oninput="calculateContainerFinancials()">
+                        </div>
+                        <div class="form-group">
+                            <label>سعر صرف العربون (EGP):</label>
+                            <input type="number" id="depositRate" class="form-control" placeholder="50.00" oninput="calculateContainerFinancials()">
+                        </div>
+                        <div class="form-group">
+                            <label style="color: var(--warning);">عمولة البنك ($):</label>
+                            <input type="number" id="depositCommUSD" class="form-control" placeholder="0.00" oninput="calculateContainerFinancials()">
+                        </div>
+                        <div class="form-group">
+                            <label>إجمالي العربون بالمصري:</label>
+                            <input type="text" id="depositTotalEGP" class="form-control" readonly>
+                        </div>
+                    </div>
+
+                    <!-- 2. المستندات -->
+                    <div class="payment-row-grid">
+                        <div class="form-group">
+                            <label style="color: #38bdf8;">2. دفعة المستندات (Documents) بالدولار:</label>
+                            <input type="number" id="docsUSD" class="form-control" placeholder="0.00" oninput="calculateContainerFinancials()">
+                        </div>
+                        <div class="form-group">
+                            <label>سعر صرف المستندات (EGP):</label>
+                            <input type="number" id="docsRate" class="form-control" placeholder="50.00" oninput="calculateContainerFinancials()">
+                        </div>
+                        <div class="form-group">
+                            <label style="color: var(--warning);">عمولة البنك ($):</label>
+                            <input type="number" id="docsCommUSD" class="form-control" placeholder="0.00" oninput="calculateContainerFinancials()">
+                        </div>
+                        <div class="form-group">
+                            <label>إجمالي المستندات بالمصري:</label>
+                            <input type="text" id="docsTotalEGP" class="form-control" readonly>
+                        </div>
+                    </div>
+
+                    <!-- 3. الآجل -->
+                    <div class="payment-row-grid">
+                        <div class="form-group">
+                            <label style="color: #38bdf8;">3. دفعة الآجل المسددة بالدولار:</label>
+                            <input type="number" id="deferredPaidUSD" class="form-control" placeholder="0.00" oninput="calculateContainerFinancials()">
+                        </div>
+                        <div class="form-group">
+                            <label>سعر صرف الآجل (EGP):</label>
+                            <input type="number" id="deferredRate" class="form-control" placeholder="50.00" oninput="calculateContainerFinancials()">
+                        </div>
+                        <div class="form-group">
+                            <label style="color: var(--warning);">عمولة البنك ($):</label>
+                            <input type="number" id="deferredCommUSD" class="form-control" placeholder="0.00" oninput="calculateContainerFinancials()">
+                        </div>
+                        <div class="form-group">
+                            <label>إجمالي الآجل بالمصري:</label>
+                            <input type="text" id="deferredTotalEGP" class="form-control" readonly>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; justify-content: flex-end; margin-top: 15px;">
+                        <button class="btn btn-primary" onclick="saveContainerPayments()"><i class="fas fa-save"></i> حفظ الدفعات وتحديث الحساب</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- تقفيل الحاوية -->
+            <div class="card" style="border: 1px solid var(--accent);">
+                <div class="card-header" style="color: var(--accent);"><i class="fas fa-check-double"></i> تقفيل الحاوية ومتوسط سعر الصرف الفعلي</div>
+                <div class="card-body">
+                    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; text-align: center;">
+                        <div style="background: rgba(0,0,0,0.25); padding: 16px; border-radius: 10px;">
+                            <div style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 5px;">متوسط سعر الدولار الفعلي للحاوية</div>
+                            <div id="finalWeightedRate" style="font-size: 1.45rem; font-weight: bold; color: #38bdf8; direction: ltr;">0.00 EGP</div>
+                        </div>
+                        <div style="background: rgba(0,0,0,0.25); padding: 16px; border-radius: 10px;">
+                            <div style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 5px;">إجمالي تكلفة الحاوية الشاملة</div>
+                            <div id="finalTrueCostEGP" style="font-size: 1.45rem; font-weight: bold; color: var(--accent); direction: ltr;">0.00 EGP</div>
+                        </div>
+                        <div style="background: rgba(0,0,0,0.25); padding: 16px; border-radius: 10px;">
+                            <div style="color: var(--text-secondary); font-size: 0.85rem; margin-bottom: 5px;">المتبقي الآجل للمورد ($)</div>
+                            <div id="finalRemainingUSD" style="font-size: 1.45rem; font-weight: bold; color: var(--danger); direction: ltr;">0.00 $</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- جرد المخزن المتبقي للحاوية -->
+            <div class="card">
+                <div class="card-header"><i class="fas fa-boxes-stacked"></i> جرد المخزن المتبقي أصناف هذه الحاوية</div>
+                <div class="card-body" style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>كود الصنف</th>
+                                <th>اسم الصنف</th>
+                                <th>الوارد</th>
+                                <th>المباع</th>
+                                <th>المتبقي بالمخزن</th>
+                                <th>التكلفة الفعلية للقطعة</th>
+                                <th>إجمالي قيمة المتبقي</th>
+                            </tr>
+                        </thead>
+                        <tbody id="containerStockReportBody"></tbody>
+                        <tfoot id="containerStockReportFooter">
+                            <tr>
+                                <td colspan="2" style="text-align: right; color: #38bdf8;">الإجمالي العام للبضاعة الباقية:</td>
+                                <td id="footTotalQty" style="direction: ltr; text-align: right;">0</td>
+                                <td id="footTotalSold" style="direction: ltr; text-align: right; color: var(--warning);">0</td>
+                                <td id="footTotalRemaining" style="direction: ltr; text-align: right; color: var(--accent);">0</td>
+                                <td>-</td>
+                                <td id="footTotalRemainingVal" style="direction: ltr; text-align: right; color: var(--accent);">0 EGP</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- القسم الثاني: المصروفات الداخلية -->
+        <div id="internalExpensesTab" class="tab-section">
+            <div class="stats-grid" style="grid-template-columns: 1fr;">
+                <div class="stat-card" style="border: 1px solid var(--warning);">
+                    <div class="stat-title">إجمالي المصروفات الداخلية (تخصم من صافي الأرباح)</div>
+                    <div id="totalInternalExpensesDisplay" class="stat-value" style="color: var(--warning);">0 EGP</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><i class="fas fa-plus-circle"></i> تسجيل مصروف داخلي جديد</div>
+                <div class="card-body">
+                    <div style="display: grid; grid-template-columns: 1fr 2fr auto; gap: 15px; align-items: flex-end;">
+                        <div class="form-group">
+                            <label>المبلغ (ج.م):</label>
+                            <input type="number" id="expAmountInput" class="form-control" placeholder="0.00" style="direction: ltr; text-align: right;">
+                        </div>
+                        <div class="form-group">
+                            <label>البيان / سبب المصروف:</label>
+                            <input type="text" id="expStatementInput" class="form-control" placeholder="مثل: ضيافة، أدوات مكتبية، صيانة..." style="direction: rtl; text-align: right;">
+                        </div>
+                        <button class="btn btn-primary" style="height: 44px;" onclick="addInternalExpense()"><i class="fas fa-check"></i> حفظ المصروف</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><i class="fas fa-list-alt"></i> سجل المصروفات الداخلية اليومية</div>
+                <div class="card-body" style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>التاريخ</th>
+                                <th>البيان</th>
+                                <th>المبلغ (ج.م)</th>
+                                <th style="text-align: center;">إجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody id="internalExpensesTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- القسم الثالث: المسحوبات -->
+        <div id="withdrawalsTab" class="tab-section">
+            <div class="stats-grid" style="grid-template-columns: 1fr;">
+                <div class="stat-card" style="border: 1px solid var(--pink);">
+                    <div class="stat-title">إجمالي المسحوبات الشخصية</div>
+                    <div id="totalWithdrawalsDisplay" class="stat-value" style="color: var(--pink);">0 EGP</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><i class="fas fa-plus-circle"></i> تسجيل مسحوبات جديدة</div>
+                <div class="card-body">
+                    <div style="display: grid; grid-template-columns: 1fr 2fr auto; gap: 15px; align-items: flex-end;">
+                        <div class="form-group">
+                            <label>المبلغ (ج.م):</label>
+                            <input type="number" id="wAmountInput" class="form-control" placeholder="0.00" style="direction: ltr; text-align: right;">
+                        </div>
+                        <div class="form-group">
+                            <label>البيان / المستفيد:</label>
+                            <input type="text" id="wStatementInput" class="form-control" placeholder="اسم الشريك أو سبب المسحوبات..." style="direction: rtl; text-align: right;">
+                        </div>
+                        <button class="btn btn-primary" style="height: 44px;" onclick="addWithdrawal()"><i class="fas fa-check"></i> حفظ المسحوبات</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><i class="fas fa-list-alt"></i> سجل المسحوبات النقدية</div>
+                <div class="card-body" style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>التاريخ</th>
+                                <th>البيان / المستفيد</th>
+                                <th>المبلغ (ج.م)</th>
+                                <th style="text-align: center;">إجراء</th>
+                            </tr>
+                        </thead>
+                        <tbody id="withdrawalsTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- القسم الرابع: التقفيل والملخص الشهري -->
+        <div id="monthlyTab" class="tab-section">
+            <div class="card">
+                <div class="card-header"><i class="fas fa-filter"></i> اختر الشهر للتقفيل المالي</div>
+                <div class="card-body">
+                    <div class="form-group" style="max-width: 300px;">
+                        <label>الشهر / السنة:</label>
+                        <input type="month" id="monthlyFilterInput" class="form-control" onchange="renderMonthlySummary()">
+                    </div>
+                </div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-title">إجمالي مدفوعات الحاويات (ج.م)</div>
+                    <div id="mTotalPaidEGP" class="stat-value" style="color: var(--accent);">0 EGP</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-title">إجمالي الآجل المتبقي ($)</div>
+                    <div id="mTotalRemainingUSD" class="stat-value" style="color: var(--danger);">0.00 $</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-title">المصروفات الداخلية بالفترة</div>
+                    <div id="mTotalInternalExpEGP" class="stat-value" style="color: var(--warning);">0 EGP</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-title">المسحوبات بالفترة</div>
+                    <div id="mTotalWithdrawalsEGP" class="stat-value" style="color: var(--pink);">0 EGP</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header"><i class="fas fa-list-check"></i> كشف حاويات الفترة المحددة</div>
+                <div class="card-body" style="overflow-x: auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>رقم الحاوية</th>
+                                <th>التاريخ</th>
+                                <th>قيمة الفاتورة ($)</th>
+                                <th>المدفوع للمورد ($)</th>
+                                <th>المتبقي آجل ($)</th>
+                                <th>المصاريف + العمولات (ج.م)</th>
+                                <th>متوسط الدولار</th>
+                            </tr>
+                        </thead>
+                        <tbody id="monthlyContainersTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ربط قاعدة البيانات والملفات البرمجية المنفصلة -->
+    <script src="../database.js"></script>
+    <script src="accounts-calc.js"></script>
+    <script src="accounts-actions.js"></script>
+</body>
+</html>

@@ -1,0 +1,181 @@
+@media print {
+    @page {
+        size: A4;
+        margin: 10mm;
+    }
+
+    * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        box-sizing: border-box;
+    }
+
+    /* ==========================================================
+       القسم الأول: كود المخزن الأصلي + إخفاء القائمة الجانبية الجديدة
+       ========================================================== */
+    header, 
+    .sidebar-actions,
+    .toggle-sidebar-btn,
+    aside,
+    .card, 
+    .stats-container, 
+    .no-print, 
+    button, 
+    .btn, 
+    .search-box {
+        display: none !important;
+        visibility: hidden !important;
+    }
+
+    .page-layout,
+    .main-workspace {
+        display: block !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .modal-overlay {
+        display: none !important;
+    }
+
+    .modal-overlay[style*="display: flex"] {
+        display: block !important;
+        position: static !important;
+        width: 100% !important;
+        height: auto !important;
+        max-height: none !important;
+        background: #fff !important;
+        color: #000 !important;
+        overflow: visible !important;
+    }
+
+    .modal-card {
+        max-height: none !important;
+        overflow: visible !important;
+        width: 100% !important;
+        box-shadow: none !important;
+        border: none !important;
+        background: #fff !important;
+        color: #000 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+
+    .modal-overlay[style*="display: flex"] * {
+        visibility: visible !important;
+        color: #000 !important;
+    }
+
+    body, html {
+        background: #fff !important;
+        color: #000 !important;
+        height: auto !important;
+        overflow: visible !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        page-break-after: auto !important;
+    }
+
+    tr {
+        page-break-inside: avoid !important;
+        page-break-after: auto !important;
+    }
+
+    td, th {
+        border: 1px solid #333 !important;
+        color: #000 !important;
+        background: #fff !important;
+        padding: 8px !important;
+        font-size: 10pt !important;
+    }
+
+    th {
+        background: #f1f5f9 !important;
+        font-weight: bold !important;
+    }
+
+    /* ==========================================================
+       القسم الثاني: قسم المشتريات (للتوافق الكامل)
+       ========================================================== */
+    body.print-mode-inventory .modal-overlay,
+    body.print-mode-inventory #dedicatedContainerPrintSheet { 
+        display: none !important; 
+    }
+    
+    body.print-mode-inventory #singleInvoiceView .card { 
+        display: block !important;
+        border: none !important; 
+        box-shadow: none !important; 
+        background: #fff !important; 
+        margin: 0 !important; 
+        padding: 0 !important; 
+    }
+    
+    body.print-mode-inventory table { 
+        display: table !important;
+        width: 100% !important; 
+        border-collapse: collapse !important; 
+        color: #000 !important; 
+        margin-top: 10px; 
+    }
+    
+    body.print-mode-inventory th, 
+    body.print-mode-inventory td { 
+        border: 1px solid #000 !important; 
+        padding: 6px 8px !important; 
+        color: #000 !important; 
+        font-size: 10pt !important; 
+        font-weight: bold !important;
+    }
+
+    body.print-mode-inventory td div {
+        font-weight: 900 !important;
+        color: #000 !important;
+        font-size: 9pt !important;
+    }
+    
+    body.print-mode-inventory th { 
+        background: #f1f5f9 !important; 
+    }
+    
+    body.print-mode-inventory .print-header { 
+        display: block !important; 
+        text-align: center; 
+        margin-bottom: 15px; 
+        border-bottom: 2px solid #000; 
+        padding-bottom: 10px; 
+    }
+    
+    body.print-mode-inventory .print-only-col { 
+        display: table-cell !important; 
+        width: 75px; 
+        text-align: center; 
+        border: 1px solid #000 !important; 
+    }
+    
+    body.print-mode-inventory tfoot { 
+        display: table-row-group !important; 
+    }
+    
+    body.print-mode-inventory tfoot tr { 
+        break-inside: avoid; 
+        page-break-inside: avoid; 
+        background: #f8fafc !important; 
+        border-top: 2px solid #000 !important;
+    }
+
+    body.print-mode-container th {
+        background: #f1f5f9 !important;
+        width: 55%;
+    }
+
+    body.print-mode-inventory .content-body div.card.no-print {
+        display: none !important;
+    }
+}
