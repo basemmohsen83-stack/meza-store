@@ -10,5 +10,6 @@
   "theme_color": "#f39c12",
   "description": "إدارة المبيعات والمخازن",
   "id": "meza-store-1",
-  "lang": "ar"
+  "lang": "ar",
+  "prefer_related_applications": true
 }
