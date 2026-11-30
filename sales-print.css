@@ -1,0 +1,100 @@
+@media print {
+    @page {
+        size: A4;
+        margin: 10mm;
+    }
+
+    * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        box-sizing: border-box;
+    }
+
+    body, html {
+        background: #fff !important;
+        color: #000 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        height: auto !important;
+        overflow: visible !important;
+    }
+
+    /* إخفاء أي عناصر لا علاقة لها بالطباعة في كل الصفحات */
+    body * { 
+        visibility: hidden !important; 
+    }
+    
+    /* السماح بظهور أي نافذة معاينة أو قالب طباعة بغض النظر عن اسمها في أي قسم */
+    .modal-card, 
+    .modal-card *,
+    #previewModal, 
+    #previewModal *, 
+    .print-container, 
+    .print-container *, 
+    #invoicePrintTemplate, 
+    #invoicePrintTemplate * { 
+        visibility: visible !important; 
+    }
+    
+    /* تثبيت قالب الطباعة ليملأ الشاشة بنجاح وبدون فراغات */
+    #previewModal, 
+    .print-container, 
+    #invoicePrintTemplate { 
+        position: absolute !important; 
+        top: 0 !important; 
+        left: 0 !important; 
+        width: 100% !important; 
+        height: auto !important; 
+        background: #fff !important; 
+        z-index: 99999 !important; 
+        padding: 0 !important; 
+        margin: 0 !important;
+        display: block !important; 
+    }
+    
+    .no-print, 
+    header, 
+    aside,
+    sidebar, 
+    .sidebar, 
+    .sidebar-actions,
+    .toggle-sidebar-btn,
+    button,
+    .btn { 
+        display: none !important; 
+        visibility: hidden !important;
+    }
+    
+    /* تنسيق الجداول والخطوط الموحدة لكل الأقسام أثناء الطباعة */
+    table, #invoicePrintTemplate table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        margin-top: 5px !important;
+        page-break-after: auto !important;
+    }
+
+    tr {
+        page-break-inside: avoid !important;
+        page-break-after: auto !important;
+    }
+    
+    table th, table td, #invoicePrintTemplate table th, #invoicePrintTemplate table td {
+        border: 1px solid #000 !important;
+        color: #000 !important;
+        padding: 4px 6px !important;
+        font-size: 11px !important;
+        text-align: right !important;
+    }
+    
+    th, #invoicePrintTemplate th {
+        background: #f2f2f2 !important;
+        font-weight: bold !important;
+        border-bottom: 2px solid #000 !important;
+    }
+}
+@media print {
+    .modal-card {
+        box-shadow: none !important;
+        border: none !important;
+    }
+}

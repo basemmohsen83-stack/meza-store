@@ -1,0 +1,72 @@
+@media print {
+    @page {
+        size: A4;
+        margin: 10mm;
+    }
+
+    * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        box-sizing: border-box;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+    }
+
+    /* إخفاء القوائم، الأزرار، والفلاتر الخاصة بالعملاء */
+    header,
+    aside,
+    .sidebar-actions,
+    .toggle-sidebar-btn,
+    .no-print,
+    button,
+    .btn,
+    .search-box,
+    .modal-overlay:not([style*="display: flex"]) {
+        display: none !important;
+        visibility: hidden !important;
+    }
+
+    body, html {
+        background: #fff !important;
+        color: #000 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        height: auto !important;
+        overflow: visible !important;
+        direction: rtl !important;
+    }
+
+    .main-workspace, .card {
+        width: 100% !important;
+        border: none !important;
+        box-shadow: none !important;
+        background: #fff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        margin-top: 10px !important;
+        page-break-after: auto !important;
+    }
+
+    tr {
+        page-break-inside: avoid !important;
+        page-break-after: auto !important;
+    }
+
+    th, td {
+        border: 1px solid #333 !important;
+        color: #000 !important;
+        background: #fff !important;
+        padding: 8px !important;
+        font-size: 10pt !important;
+        text-align: right !important;
+    }
+
+    th {
+        background: #f1f5f9 !important;
+        font-weight: bold !important;
+    }
+}

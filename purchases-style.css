@@ -1,0 +1,179 @@
+:root {
+    --bg-main: #0f172a;
+    --bg-card: #1e293b;
+    --accent: #10b981;
+    --blue-accent: #3b82f6;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --border: rgba(255, 255, 255, 0.08);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; direction: rtl; }
+body { background-color: var(--bg-main); color: var(--text-primary); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; }
+
+header {
+    height: 75px; 
+    background: linear-gradient(145deg, #1e293b, #151f30); 
+    border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center; padding: 0 30px; 
+    box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+    position: relative;
+    overflow: visible !important;
+}
+.page-title { 
+    font-size: 1.3rem; font-weight: 800; display: flex; align-items: center; gap: 12px; color: var(--blue-accent); 
+    text-shadow: 0 2px 5px rgba(0,0,0,0.3);
+}
+
+.content-body { flex: 1; padding: 30px; max-width: 1400px; margin: 0 auto; width: 100%; overflow: visible !important; }
+
+/* إجبار تخطيط الفاتورة لعدم زحزحة الجدول بأي شكل */
+.invoice-layout { 
+    display: flex !important; 
+    flex-direction: column !important; 
+    grid-template-columns: none !important; 
+    gap: 20px !important; 
+    width: 100% !important; 
+}
+.invoice-layout.sidebar-collapsed { 
+    display: flex !important; 
+    grid-template-columns: none !important; 
+}
+
+/* ========================================================== */
+/* إجبار القائمة على الظهور أفقياً في المساحة الفارغة بجانب الزر تماماً */
+/* ========================================================== */
+.sidebar-panel { 
+    position: relative !important; /* بدل absolute عشان ما تغطيش على باقي الأزرار وتمنع النقرات */
+    display: none; 
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 10px !important;
+    z-index: 100 !important;
+}
+
+/* الكروت بتصميم 3D وزجاجي موحد مع منع قص المحتوى */
+.card { 
+    background: linear-gradient(145deg, #1e293b, #151f30); 
+    border: 1px solid var(--border); 
+    border-radius: 18px; 
+    margin-bottom: 25px; 
+    overflow: visible !important; 
+    box-shadow: 0 15px 35px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1); 
+}
+.card-header { 
+    padding: 22px 25px; 
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center; 
+    border-bottom: 1px solid var(--border); 
+    flex-wrap: wrap; 
+    gap: 15px; 
+    overflow: visible !important; 
+    position: relative;
+}
+.card-title { font-size: 1.15rem; font-weight: bold; display: flex; align-items: center; gap: 10px; color: var(--text-primary); }
+
+.search-box { position: relative; display: flex; align-items: center; width: 320px; }
+.search-box input {
+    width: 100%; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.12);
+    color: #fff; border-radius: 12px; padding: 10px 14px 10px 40px; outline: none; font-size: 0.9rem; direction: rtl; text-align: right;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.3);
+}
+.search-box i { position: absolute; left: 14px; color: var(--text-secondary); }
+
+/* توحيد مقاسات وأشكال جميع الأزرار بستايل 3D فخم */
+.btn {
+    padding: 10px 16px; 
+    border-radius: 12px; 
+    border: none; 
+    cursor: pointer; 
+    font-weight: 700;
+    display: inline-flex; 
+    align-items: center; 
+    justify-content: center; 
+    gap: 8px; 
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); 
+    font-size: 0.88rem; 
+    text-decoration: none; 
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 100%);
+    color: #fff;
+    box-shadow: 0 6px 15px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.15), inset 0 -2px 4px rgba(0,0,0,0.4);
+    white-space: nowrap;
+}
+
+.sidebar-panel .btn {
+    width: auto !important; /* الأزرار داخل القائمة الأفقية تأخذ حجمها الطبيعي وتتصف جنب بعضها */
+}
+
+.btn:hover { 
+    transform: translateY(-2px); 
+    filter: brightness(1.15); 
+    box-shadow: 0 10px 22px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.3); 
+}
+.btn:active {
+    transform: translateY(0);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.3), inset 0 2px 4px rgba(0,0,0,0.4);
+}
+
+.btn-primary { 
+    background: linear-gradient(145deg, var(--accent), #047857); 
+    color: #fff; 
+    box-shadow: 0 6px 15px rgba(16, 185, 129, 0.4), inset 0 1px 0 rgba(255,255,255,0.3);
+}
+.btn-danger { 
+    background: linear-gradient(145deg, rgba(239, 68, 68, 0.3), rgba(239, 68, 68, 0.1)); 
+    color: var(--danger); 
+    border: 1px solid rgba(239, 68, 68, 0.4);
+}
+.btn-warning { 
+    background: linear-gradient(145deg, rgba(245, 158, 11, 0.3), rgba(245, 158, 11, 0.1)); 
+    color: var(--warning); 
+    border: 1px solid rgba(245, 158, 11, 0.4);
+}
+.btn-info { 
+    background: linear-gradient(145deg, rgba(59, 130, 246, 0.3), rgba(59, 130, 246, 0.1)); 
+    color: var(--blue-accent); 
+    border: 1px solid rgba(59, 130, 246, 0.4);
+}
+.btn-secondary { 
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 100%); 
+    color: #fff; 
+    border: 1px solid var(--border); 
+}
+
+table { width: 100%; border-collapse: collapse; text-align: right; }
+th, td { padding: 16px 20px; border-bottom: 1px solid var(--border); font-size: 0.95rem; }
+th { color: var(--text-secondary); font-weight: 600; background: rgba(255,255,255,0.02); }
+
+input[type="text"].num-input {
+    -moz-appearance: textfield;
+    background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.12); color: #fff; border-radius: 12px; padding: 12px 14px; outline: none; width: 100%;
+    direction: ltr; text-align: left;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.4);
+}
+input[type="text"], input[type="date"], select { 
+    background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.12); color: #fff; border-radius: 12px; padding: 12px 14px; outline: none; width: 100%;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.4);
+}
+select option { background: var(--bg-card); color: #fff; }
+
+.modal-overlay { 
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75); backdrop-filter: blur(5px); 
+    display: none; justify-content: center; align-items: center; z-index: 1000; 
+}
+.modal-card { 
+    background: linear-gradient(145deg, #1e293b, #151f30); 
+    border: 1px solid rgba(59, 130, 246, 0.4); 
+    border-radius: 20px; 
+    width: 500px; 
+    max-width: 90%; 
+    padding: 30px; 
+    box-shadow: 0 25px 50px rgba(0,0,0,0.7); 
+}
+
+.print-only-col { display: none; }
+.print-header { display: none; }
+#dedicatedContainerPrintSheet { display: none; }

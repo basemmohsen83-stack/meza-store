@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة فواتير المشتريات - MEZA GROUP</title>
+    <!-- مكتبة الإكسيل والأيقونات محلياً -->
+    <script src="xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="../css/all.min.css">
+    <!-- ملفات التنسيق والطباعة المستقلة -->
+    <link rel="stylesheet" href="purchases-style.css">
+    <link rel="stylesheet" href="purchases-print.css">
+</head>
+<body>
+
+    <header class="no-print">
+        <div class="page-title"><i class="fas fa-file-invoice-dollar" style="color: var(--warning);"></i> <span>إدارة فواتير المشتريات</span></div>
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <button id="backToListHeaderBtn" class="btn btn-secondary" style="width: auto; display: none;" onclick="closeInvoiceDetails()">
+                <i class="fas fa-arrow-right"></i> العودة للقائمة
+            </button>
+            <a href="../inventory/inventory.html" class="btn btn-info" style="width: auto;"><i class="fas fa-warehouse"></i> المخزن</a>
+            <a href="../index.html" class="btn btn-secondary" style="width: auto;"><i class="fas fa-home"></i> الرئيسية</a>
+        </div>
+    </header>
+
+    <div class="content-body">
+        <!-- جدول قائمة الفواتير -->
+        <div id="invoicesListContainer" class="card"></div>
+
+        <!-- شاشة تفاصيل الفاتورة -->
+        <div id="singleInvoiceView" style="display: none;">
+            <div class="print-header">
+                <h1 style="font-size: 16pt; margin-bottom: 4px; font-weight: bold;">محضر استلام جرد حاوية واردة</h1>
+                <h3 id="printInvTitle" style="font-size: 12pt; margin-bottom: 4px;"></h3>
+                <p style="font-size: 9pt; color: #333;">تاريخ الطباعة: <span id="printDate"></span></p>
+            </div>
+
+            <div class="no-print" style="margin-bottom: 15px; display: flex; justify-content: flex-start;">
+                <button class="btn btn-secondary" style="width: auto; padding: 7px 14px;" onclick="toggleSidebar()">
+                    <i class="fas fa-bars"></i> إظهار / إخفاء قائمة العمليات
+                </button>
+            </div>
+
+            <div id="invoiceLayoutContainer" class="invoice-layout">
+                <!-- الشريط الجانبي (Sidebar) للعمليات -->
+                <div class="sidebar-panel no-print">
+                    <div class="sidebar-title"><i class="fas fa-cogs"></i> عمليات الفاتورة</div>
+                    
+                    <input type="file" id="parkerExcelInput" accept=".xlsx, .xls" style="display: none;" onchange="importParkerExcelFile(this)">
+                    <button class="btn btn-primary" onclick="document.getElementById('parkerExcelInput').click()">
+                        <i class="fas fa-file-excel"></i> استيراد شيت المورد
+                    </button>
+
+                    <button class="btn btn-warning" onclick="openContainerReportModal(currentInvoiceId)">
+                        <i class="fas fa-chart-bar"></i> تقرير الحاوية
+                    </button>
+
+                    <button class="btn btn-primary" style="background: rgba(16, 185, 129, 0.2); color: var(--accent); border: 1px solid var(--accent);" onclick="printContainerInventory()">
+                        <i class="fas fa-print"></i> طباعة جرد
+                    </button>
+
+                    <div style="border-top: 1px solid var(--border); margin: 5px 0;"></div>
+                    <div class="sidebar-title" style="font-size: 0.9rem;"><i class="fas fa-brain"></i> الذاكرة الذكية</div>
+
+                    <input type="file" id="dictExcelInput" accept=".xlsx, .xls" style="display: none;" onchange="importCodeDictionaryExcel(this)">
+                    <button class="btn btn-secondary" onclick="document.getElementById('dictExcelInput').click()">
+                        <i class="fas fa-language"></i> استيراد قاموس الأسماء
+                    </button>
+                </div>
+
+                <!-- منطقة العمل والجداول -->
+                <div>
+                    <!-- بيانات الفاتورة الأساسية -->
+                    <div class="card no-print" style="padding: 20px; margin-bottom: 20px;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+                            <div style="display: flex; align-items: center; gap: 15px;">
+                                <div>
+                                    <span style="font-size: 0.75rem; color: var(--text-secondary); display: block;">رقم الفاتورة:</span>
+                                    <input type="text" id="invNumberInput" oninput="updateInvoiceMeta()" style="width: 130px; padding: 6px 10px; font-weight: bold; text-align: center;">
+                                </div>
+                                <div>
+                                    <span style="font-size: 0.75rem; color: var(--text-secondary); display: block;">التاريخ:</span>
+                                    <input type="date" id="invDateInput" onchange="updateInvoiceMeta()" style="width: 140px; padding: 6px 10px; font-weight: bold; text-align: center;">
+                                </div>
+                            </div>
+
+                            <div style="display: flex; align-items: center; gap: 8px;">
+                                <span style="font-size: 0.85rem; color: var(--text-secondary);">سعر الصرف ($):</span>
+                                <input type="text" id="invUsdRate" class="num-input" placeholder="50.00" oninput="onInvoiceRateChange()" style="width: 90px; text-align: center;">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- كارد المصاريف والترحيل -->
+                    <div class="card no-print" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; align-items: center; padding: 20px; margin-bottom: 20px;" id="expensesPrintBox">
+                        <div>
+                            <label style="display: block; font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 5px;">شحن ($)</label>
+                            <input type="text" id="invShippingUSD" class="num-input" placeholder="0.00" oninput="updateInvoiceExpenses()">
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 5px;">جمارك (ج.م)</label>
+                            <input type="text" id="invCustoms" class="num-input" placeholder="0.00" oninput="updateInvoiceExpenses()">
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 5px;">نقل (ج.م)</label>
+                            <input type="text" id="invTransport" class="num-input" placeholder="0.00" oninput="updateInvoiceExpenses()">
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 5px;">نثريات (ج.م)</label>
+                            <input type="text" id="invMisc" class="num-input" placeholder="0.00" oninput="updateInvoiceExpenses()">
+                        </div>
+                        <div style="grid-column: span 4; display: flex; justify-content: space-between; align-items: center; background: rgba(16, 185, 129, 0.1); border: 1px dashed var(--accent); padding: 12px; border-radius: 10px;">
+                            <div>
+                                <span style="font-size: 0.8rem; color: var(--text-secondary);">إجمالي المصاريف: </span>
+                                <span id="totalExpensesEGPDisplay" style="font-size: 1.1rem; font-weight: bold; color: var(--accent); direction: ltr; display: inline-block;">0.00 ج.م</span>
+                            </div>
+                            <button id="postToInventoryBtn" class="btn btn-info" style="width: auto; padding: 10px 20px;" onclick="togglePostToInventory()">
+                                <i class="fas fa-box-archive"></i> ترحيل للمخزن
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- جدول أصناف الفاتورة -->
+                    <div class="card">
+                        <div class="card-header no-print">
+                            <div class="card-title" style="display: flex; gap: 15px; align-items: center;">
+                                <span><i class="fas fa-boxes" style="color: var(--accent);"></i> أصناف الفاتورة</span>
+                                <button class="btn btn-danger" style="width: auto; padding: 6px 12px; font-size: 0.82rem;" onclick="deleteSelectedItems()">
+                                    <i class="fas fa-trash"></i> حذف المحدد
+                                </button>
+                            </div>
+                            <div class="search-box">
+                                <i class="fas fa-search"></i>
+                                <input type="text" id="invoiceSearchInput" placeholder="بحث بالكود، الاسم..." oninput="filterInvoiceItems()">
+                            </div>
+                        </div>
+                        <div style="overflow-x: auto;">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th class="no-print" style="width: 40px; text-align: center;"><input type="checkbox" id="selectAllCheckbox" onclick="toggleSelectAllItems(this)"></th>
+                                        <th style="width: 50px;">م</th>
+                                        <th>كود الصنف</th>
+                                        <th>اسم الصنف (عربي)</th>
+                                        <th>اسم الصنف (إنجليزي)</th>
+                                        <th>الكمية وتفاصيل الكراتين</th>
+                                        <th class="print-only-col">العجز</th>
+                                        <th class="no-print">سعر القطعة ($)</th>
+                                        <th class="no-print">سعر البيع (ج.م)</th>
+                                        <th class="no-print">تكلفة نهائي (ج.م)</th>
+                                        <th class="no-print">الإجمالي (ج.م)</th>
+                                        <th class="no-print" style="text-align: center;">إجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="singleInvoiceTableBody"></tbody>
+                                <tfoot id="singleInvoiceTableFoot" style="background: rgba(255,255,255,0.03); font-weight: bold; border-top: 2px solid var(--border);"></tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="dedicatedContainerPrintSheet"></div>
+
+    <!-- موديول التعديل -->
+    <div id="editItemModal" class="modal-overlay">
+        <div class="modal-card">
+            <h3 style="color: var(--accent); margin-bottom: 15px;"><i class="fas fa-edit"></i> تعديل بيانات الصنف والسعر</h3>
+            <input type="hidden" id="editItemIndex">
+            <div id="modalCostInfoBox" style="background: rgba(0,0,0,0.3); border: 1px solid var(--border); padding: 12px; border-radius: 10px; margin-bottom: 15px; font-size: 0.85rem; display: grid; gap: 5px;">
+                <div>سعر الشراء بالدولار: <strong id="modalInfoBuyUSD" style="color: #f59e0b; direction: ltr; display: inline-block;">0.00 $</strong></div>
+                <div>التكلفة النهائية للقطعة (بالمصري متضمنة المصاريف): <strong id="modalInfoCostEGP" style="color: var(--accent); direction: ltr; display: inline-block;">0.00 ج.م</strong></div>
+            </div>
+            <div style="margin-bottom: 10px;"><label style="font-size: 0.85rem; color: var(--text-secondary);">كود الصنف</label><input type="text" id="editModalCode"></div>
+            <div style="margin-bottom: 10px;"><label style="font-size: 0.85rem; color: var(--text-secondary);">الاسم (عربي)</label><input type="text" id="editModalNameAr"></div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                <div><label style="font-size: 0.85rem; color: var(--text-secondary);">الكمية</label><input type="text" id="editModalQty" class="num-input"></div>
+                <div><label style="font-size: 0.85rem; color: var(--text-secondary);">سعر الشراء ($)</label><input type="text" id="editModalPriceUSD" class="num-input"></div>
+            </div>
+            <div style="margin-bottom: 20px;">
+                <label style="font-size: 0.85rem; color: var(--text-secondary);">سعر البيع (ج.م)</label>
+                <input type="text" id="editModalSellPrice" class="num-input" placeholder="0.00">
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button class="btn btn-secondary" style="width: auto;" onclick="closeEditModal()">إلغاء</button>
+                <button class="btn btn-primary" style="width: auto;" onclick="saveEditedItem()">حفظ التعديل</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- موديول تقرير الحاوية -->
+    <div id="containerReportModal" class="modal-overlay">
+        <div class="modal-card" style="width: 650px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h3 style="color: var(--warning); font-size: 1.2rem;"><i class="fas fa-chart-pie"></i> تقرير تكلفة الحاوية التفصيلي</h3>
+                <button class="btn btn-secondary" style="width: auto; padding: 5px 10px;" onclick="closeContainerReportModal()">✕</button>
+            </div>
+            <div style="margin-bottom: 20px;">
+                <label style="font-size: 0.85rem; color: var(--text-secondary); display: block; margin-bottom: 6px;">اختر رقم الفاتورة / الحاوية لعرض التقرير:</label>
+                <select id="reportInvoiceSelector" onchange="onReportInvoiceChange()"></select>
+            </div>
+            <div id="modalReportContent" style="background: rgba(0,0,0,0.25); border: 1px solid var(--border); padding: 16px; border-radius: 12px; margin-bottom: 20px; display: grid; gap: 10px;"></div>
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button class="btn btn-secondary" style="width: auto;" onclick="closeContainerReportModal()">إغلاق</button>
+                <button class="btn btn-primary" style="width: auto;" onclick="printDedicatedContainerReport()"><i class="fas fa-print"></i> طباعة تقرير الحاوية</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- استدعاء قاعدة البيانات وملفات الجافاسكريبت المقسمة -->
+    <script src="../database.js"></script>
+    <script src="purchases-actions.js"></script>
+    <script src="purchases-ui.js"></script>
+</body>
+</html>

@@ -1,0 +1,296 @@
+:root {
+    --bg-main: #0f172a;
+    --bg-card: #1e293b;
+    --accent: #10b981;
+    --blue-accent: #3b82f6;
+    --warning: #f59e0b;
+    --purple: #8b5cf6;
+    --pink: #ec4899;
+    --danger: #ef4444;
+    --text-primary: #f8fafc;
+    --text-secondary: #94a3b8;
+    --border: rgba(255, 255, 255, 0.08);
+}
+
+html, body {
+    width: 100%;
+    height: 100vh;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    direction: rtl;
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+    overflow: hidden;
+}
+
+header {
+    height: 65px; 
+    background: linear-gradient(145deg, #1e293b, #151f30); 
+    border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center; padding: 0 30px; 
+    box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+}
+.brand-logo { 
+    font-size: 1.4rem; font-weight: 900; color: var(--warning); display: flex; align-items: center; gap: 10px; 
+    letter-spacing: 2px; direction: ltr; text-transform: uppercase;
+}
+
+.calc-trigger-btn {
+    background: linear-gradient(145deg, rgba(59, 130, 246, 0.2), rgba(59, 130, 246, 0.05)); 
+    color: #38bdf8; border: 1px solid rgba(59, 130, 246, 0.4);
+    padding: 6px 14px; border-radius: 10px; cursor: pointer; font-weight: bold; font-size: 0.85rem;
+    display: flex; align-items: center; gap: 8px; transition: all 0.25s ease;
+}
+.calc-trigger-btn:hover { background: var(--blue-accent); color: #fff; transform: translateY(-2px); }
+
+.dashboard-container {
+    display: grid; 
+    grid-template-columns: 85px 1fr; 
+    max-width: 1600px; 
+    margin: 0 auto; 
+    width: 100%; 
+    padding: 15px 30px; 
+    gap: 20px;
+    height: calc(100vh - 65px);
+    box-sizing: border-box;
+    overflow: hidden;
+    transition: grid-template-columns 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.sidebar {
+    background: linear-gradient(145deg, #1e293b, #162032); 
+    border: 1px solid var(--border); 
+    border-radius: 16px; 
+    padding: 12px 10px;
+    display: flex; 
+    flex-direction: column; 
+    gap: 10px; 
+    box-shadow: 0 15px 35px rgba(0,0,0,0.4); 
+    height: 100%;
+    max-height: calc(100vh - 95px);
+    overflow-y: auto;
+    white-space: nowrap; 
+    width: 85px;
+    transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1), padding 0.35s ease;
+    z-index: 10;
+}
+
+.dashboard-container:has(.sidebar:hover),
+.sidebar:hover {
+    grid-template-columns: 280px 1fr;
+}
+.sidebar:hover {
+    width: 280px;
+    padding: 12px 16px;
+}
+
+.sidebar::-webkit-scrollbar { width: 3px; }
+.sidebar::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 3px; }
+
+.sidebar-title { 
+    font-size: 0.7rem; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 2px;
+    opacity: 0; transition: opacity 0.2s ease;
+}
+.sidebar:hover .sidebar-title { opacity: 1; }
+
+.nav-btn {
+    padding: 10px 12px; border-radius: 14px; border: none; cursor: pointer; font-weight: 600; font-size: 0.9rem;
+    display: flex; align-items: center; gap: 14px; text-decoration: none; color: #fff; 
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); position: relative; overflow: hidden;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(255, 255, 255, 0.02) 100%);
+    box-shadow: 0 6px 15px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.15), inset 0 -2px 4px rgba(0,0,0,0.3);
+}
+.nav-btn:hover { 
+    transform: translateY(-3px) translateX(-4px); 
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.05) 100%);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.3);
+}
+
+.nav-btn span {
+    opacity: 0; width: 0; overflow: hidden;
+    transition: opacity 0.2s ease, width 0.3s ease;
+}
+.sidebar:hover .nav-btn span { opacity: 1; width: auto; }
+
+.nav-btn i { 
+    font-size: 1.3rem; min-width: 44px; height: 44px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 12px;
+    background: linear-gradient(145deg, #1e293b, #0f172a);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6), inset 0 2px 4px rgba(255, 255, 255, 0.3), inset 0 -3px 6px rgba(0, 0, 0, 0.6);
+    transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.nav-btn:hover i { transform: scale(1.12) translateY(-2px); }
+
+.btn-sales i { color: #f59e0b; text-shadow: 0 3px 10px rgba(245, 158, 11, 0.8); }
+.btn-inventory i { color: #38bdf8; text-shadow: 0 3px 10px rgba(56, 189, 248, 0.8); }
+.btn-history i { color: #10b981; text-shadow: 0 3px 10px rgba(16, 185, 129, 0.8); }
+.btn-purchases i { color: #a78bfa; text-shadow: 0 3px 10px rgba(167, 139, 250, 0.8); }
+.btn-customers i { color: #ec4899; text-shadow: 0 3px 10px rgba(236, 72, 153, 0.8); }
+.btn-accounts i { color: #fbbf24; text-shadow: 0 3px 10px rgba(251, 191, 36, 0.8); }
+.btn-reports i { color: #06b6d4; text-shadow: 0 3px 10px rgba(6, 182, 212, 0.8); }
+.btn-backup i { color: #34d399; text-shadow: 0 3px 10px rgba(52, 211, 153, 0.8); }
+.btn-restore i { color: #60a5fa; text-shadow: 0 3px 10px rgba(96, 165, 250, 0.8); }
+
+.btn-sales:hover i { background: linear-gradient(145deg, #f59e0b, #b45309); color: #fff; box-shadow: 0 0 25px rgba(245, 158, 11, 0.8); }
+.btn-inventory:hover i { background: linear-gradient(145deg, #3b82f6, #1d4ed8); color: #fff; box-shadow: 0 0 25px rgba(59, 130, 246, 0.8); }
+.btn-history:hover i { background: linear-gradient(145deg, #10b981, #047857); color: #fff; box-shadow: 0 0 25px rgba(16, 185, 129, 0.8); }
+.btn-purchases:hover i { background: linear-gradient(145deg, #8b5cf6, #6d28d9); color: #fff; box-shadow: 0 0 25px rgba(139, 92, 246, 0.8); }
+.btn-customers:hover i { background: linear-gradient(145deg, #ec4899, #be185d); color: #fff; box-shadow: 0 0 25px rgba(236, 72, 153, 0.8); }
+.btn-accounts:hover i { background: linear-gradient(145deg, #f59e0b, #9a3412); color: #fff; box-shadow: 0 0 25px rgba(245, 158, 11, 0.8); }
+.btn-reports:hover i { background: linear-gradient(145deg, #06b6d4, #0e7490); color: #fff; box-shadow: 0 0 25px rgba(6, 182, 212, 0.8); }
+.btn-backup:hover i { background: linear-gradient(145deg, #10b981, #065f46); color: #fff; box-shadow: 0 0 25px rgba(16, 185, 129, 0.8); }
+.btn-restore:hover i { background: linear-gradient(145deg, #3b82f6, #1e40af); color: #fff; box-shadow: 0 0 25px rgba(59, 130, 246, 0.8); }
+
+/* منطقة العرض الرئيسية والساعة */
+.main-display {
+    display: flex; flex-direction: column; gap: 25px; justify-content: center; align-items: center;
+    height: 100%;
+}
+
+/* ========================================================== */
+/* تصميم 3D فخم جداً لكارت الساعة (بإضاءة وبروز حقيقي)         */
+/* ========================================================== */
+.clock-card {
+    background: linear-gradient(145deg, #1e293b, #111827); 
+    border: 1px solid rgba(245, 158, 11, 0.4);
+    border-radius: 24px; 
+    padding: 30px 50px; 
+    text-align: center; 
+    box-shadow: 0 20px 50px rgba(0,0,0,0.6), 
+                inset 0 2px 5px rgba(255,255,255,0.15), 
+                inset 0 -3px 8px rgba(0,0,0,0.7);
+    width: 100%; 
+    max-width: 600px; 
+    position: relative; 
+    overflow: hidden;
+}
+.clock-card::before {
+    content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 4px;
+    background: linear-gradient(90deg, var(--warning), var(--accent), var(--blue-accent));
+}
+.digital-clock {
+    font-size: 3.8rem; 
+    font-weight: 900; 
+    color: #fff; 
+    letter-spacing: 3px; 
+    direction: ltr; 
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    text-shadow: 0 0 20px rgba(245, 158, 11, 0.4), 0 4px 10px rgba(0,0,0,0.8);
+    margin-bottom: 8px;
+}
+.date-display { 
+    font-size: 1.1rem; 
+    color: var(--text-secondary); 
+    font-weight: 600; 
+    display: flex; 
+    justify-content: center; 
+    gap: 10px; 
+    align-items: center; 
+}
+
+/* ========================================================== */
+/* تصميم 3D فخم لكروت الإحصائيات الثلاثة تحت الساعة             */
+/* ========================================================== */
+.quick-stats {
+    display: grid; 
+    grid-template-columns: repeat(3, 1fr); 
+    gap: 20px; 
+    width: 100%; 
+    max-width: 750px;
+}
+.stat-card {
+    background: linear-gradient(145deg, #1e293b, #151f30); 
+    border: 1px solid rgba(255, 255, 255, 0.1); 
+    border-radius: 18px; 
+    padding: 20px 15px; 
+    text-align: center; 
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5), 
+                inset 0 1px 3px rgba(255,255,255,0.12), 
+                inset 0 -2px 4px rgba(0,0,0,0.5); 
+    display: flex; 
+    flex-direction: column; 
+    gap: 8px;
+    transition: all 0.3s ease;
+}
+.stat-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(59, 130, 246, 0.5);
+    box-shadow: 0 15px 35px rgba(0,0,0,0.7), 
+                inset 0 1px 4px rgba(255,255,255,0.2);
+}
+.stat-title { 
+    font-size: 0.85rem; 
+    color: var(--text-secondary); 
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+.stat-value { 
+    font-size: 1.4rem; 
+    font-weight: 800; 
+    color: var(--warning); 
+    direction: ltr; 
+    display: block; 
+    text-shadow: 0 2px 5px rgba(0,0,0,0.5); 
+}
+
+/* الآلة الحاسبة المنبثقة */
+.calc-modal-overlay {
+    position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.65);
+    display: none; justify-content: center; align-items: center; z-index: 9999;
+}
+.calc-box { background: #1e293b; border-radius: 20px; width: 300px; padding: 18px; direction: ltr; box-shadow: 0 20px 40px rgba(0,0,0,0.6); }
+.calc-header { display: flex; justify-content: space-between; direction: rtl; margin-bottom: 10px; }
+.calc-screen { width: 100%; background: #0f172a; padding: 12px; text-align: right; font-size: 1.6rem; color: #fff; min-height: 50px; direction: ltr; border-radius: 10px; }
+.calc-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+.c-btn { padding: 12px; border-radius: 10px; border: none; font-size: 1.1rem; background: rgba(255,255,255,0.06); color: #fff; cursor: pointer; }
+.c-btn:hover { background: rgba(255,255,255,0.15); }
+.c-op { background: rgba(59, 130, 246, 0.2); color: #38bdf8; }
+.c-eq { background: var(--accent); color: #fff; }
+.c-clear { background: rgba(239, 68, 68, 0.2); color: #ef4444; }
+```[cite: 5]
+
+---
+
+### ثانياً: تحديث شكل الحتت دي في الـ HTML (`index_main.html`)
+عشان الكروت اللي تحت دي يبقى شكلها ناطق وجميل، تأكد إن قسم الـ `main-display` جوه ملف **`index_main.html`** مكتوب بالشكل الفخم ده:
+
+```html
+        <!-- منطقة العرض وسط الشاشة -->
+        <main class="main-display">
+            
+            <!-- الساعة الاحترافية الفخمة 3D -->
+            <div class="clock-card">
+                <div id="liveClock" class="digital-clock">00:00:00 AM</div>
+                <div id="liveDate" class="date-display">
+                    <i class="fas fa-calendar-days" style="color: var(--warning);"></i>
+                    <span>جاري تحميل التاريخ...</span>
+                </div>
+            </div>
+
+            <!-- إحصائيات سريعة بتصميم 3D فخم متناسق -->
+            <div class="quick-stats">
+                <div class="stat-card">
+                    <span class="stat-title"><i class="fas fa-cubes" style="color: #38bdf8;"></i> أصناف المخزن</span>
+                    <span id="statItemsCount" class="stat-value">0</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-title"><i class="fas fa-file-invoice-dollar" style="color: #10b981;"></i> فواتير المبيعات</span>
+                    <span id="statSalesCount" class="stat-value">0</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-title"><i class="fas fa-wallet" style="color: #f59e0b;"></i> إجمالي المبيعات</span>
+                    <span id="statTotalRevenue" class="stat-value">0 EGP</span>
+                </div>
+            </div>
+
+        </main>
+```[cite: 3]
+
+حط الكود ده في الـ CSS والـ HTML، وافتح البرنامج.. وبص على الساعة والكروت دلوقتى عاملة إزاي؛ بقت بارزة، مجسمة، وبتلمع كأنها حتة واحدة محترمة لايقين على البرنامج الصح[cite: 5]! طمني رأيك فيها إيه دلوقتي؟

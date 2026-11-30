@@ -1,0 +1,14 @@
+{
+  "background_color": "#0b132b",
+  "dir": "auto",
+  "display": "standalone",
+  "name": "meza store",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "meza",
+  "start_url": "/",
+  "theme_color": "#f39c12",
+  "description": "إدارة المبيعات والمخازن",
+  "id": "meza-store-1",
+  "lang": "ar"
+}

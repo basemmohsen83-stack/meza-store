@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>فاتورة جديدة (POS) - MEZA GROUP</title>
+    <!-- استدعاء الأيقونات محلياً والمكتبات المنفصلة -->
+    <link rel="stylesheet" href="../css/all.min.css">
+    <link rel="stylesheet" href="sales-style.css">
+    <link rel="stylesheet" href="sales-print.css" media="print">
+</head>
+<body>
+
+    <header id="mainHeader">
+        <div class="page-title"><i class="fas fa-file-circle-plus"></i><span id="pageMainHeading">إنشاء فاتورة مبيعات جديدة</span></div>
+        <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+            <a href="../index.html" class="btn" style="width: auto; padding: 8px 14px; background: rgba(255,255,255,0.1); color: #fff;"><i class="fas fa-home"></i> الرئيسية</a>
+            <a href="../inventory/inventory.html" class="btn" style="width: auto; padding: 8px 14px; background: rgba(16, 185, 129, 0.15); color: var(--accent); border: 1px solid rgba(16, 185, 129, 0.3);"><i class="fas fa-boxes"></i> المخزن</a>
+            <a href="../customers/customers.html" class="btn" style="width: auto; padding: 8px 14px; background: rgba(236, 72, 153, 0.15); color: #ec4899;"><i class="fas fa-users"></i> العملاء</a>
+            <a href="sales_history.html" class="btn" style="width: auto; padding: 8px 14px; background: rgba(245, 158, 11, 0.15); color: var(--warning);"><i class="fas fa-history"></i> سجل الفواتير</a>
+            <button onclick="openCalculator()" class="btn" style="width: auto; padding: 8px 14px; background: rgba(59, 130, 246, 0.15); color: #38bdf8;"><i class="fas fa-calculator"></i> حاسبة</button>
+        </div>
+    </header>
+
+    <div class="content-body">
+        <div class="card sidebar-card" style="gap: 14px; justify-content: space-between;">
+            <div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 8px;">
+                    <h3 style="font-size: 1rem; color: var(--warning); margin: 0;"><i class="fas fa-receipt"></i> بيانات الفاتورة</h3>
+                    <div style="display: flex; gap: 5px;">
+                        <button id="cancelEditBtn" class="btn" onclick="cancelEditMode()" style="display: none; width: auto; background: rgba(59, 130, 246, 0.2); color: #38bdf8; padding: 4px 10px; font-size: 0.75rem;" title="إلغاء التعديل والرجوع">
+                            <i class="fas fa-times"></i> إلغاء التعديل
+                        </button>
+                        <button class="btn" onclick="clearDraftAndReset()" style="width: auto; background: rgba(239, 68, 68, 0.15); color: var(--danger); padding: 4px 10px; font-size: 0.75rem;" title="تفريغ الشاشة">
+                            <i class="fas fa-eraser"></i> تفريغ الشاشة
+                        </button>
+                    </div>
+                </div>
+                
+                <div style="display: grid; gap: 10px;">
+                    <div style="position: relative;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px;">
+                            <label style="font-size: 0.78rem; color: var(--text-secondary); direction: rtl;">اسم العميل:</label>
+                            <span id="customerDebtAlertBox" style="font-size: 0.72rem; color: var(--danger); font-weight: bold; display: none;"></span>
+                        </div>
+                        <input type="text" id="customerName" placeholder="عميل نقدي أو بحث..." oninput="filterCustomersSearch(); checkCustomerDebt(); savePOSDraft();" autocomplete="off" style="direction: rtl; text-align: right;">
+                        <div id="customerSearchDropdown" class="search-dropdown"></div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <div>
+                            <label style="font-size: 0.78rem; color: var(--text-secondary); display: block; margin-bottom: 2px; direction: rtl;">رقم الفاتورة:</label>
+                            <input type="text" id="salesInvNumber" readonly style="text-align: center; font-weight: bold; background: rgba(255,255,255,0.05); direction: ltr;">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.78rem; color: var(--text-secondary); display: block; margin-bottom: 2px; direction: rtl;">الخصم:</label>
+                            <input type="text" id="discountInput" class="num-input" value="0" oninput="renderPOSCart()" style="text-align: center;">
+                        </div>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                        <div>
+                            <label style="font-size: 0.78rem; color: var(--accent); font-weight: bold; display: block; margin-bottom: 2px; direction: rtl;">المدفوع:</label>
+                            <input type="text" id="paidAmountInput" class="num-input" value="0" oninput="onPaidAmountChange(); savePOSDraft();" style="text-align: center; font-weight: bold; color: var(--accent);">
+                        </div>
+                        <div>
+                            <label style="font-size: 0.78rem; color: var(--danger); font-weight: bold; display: block; margin-bottom: 2px; direction: rtl;">المتبقي (آجل):</label>
+                            <input type="text" id="remainingDisplayBox" class="num-input" readonly value="0" style="text-align: center; font-weight: bold; color: var(--danger); background: rgba(255,255,255,0.03);">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- قسم إجمالي الفاتورة البارز والربح التقديري الصغير -->
+            <div style="background: rgba(0,0,0,0.35); padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; text-align: center;">
+                <div>
+                    <span style="font-size: 0.85rem; color: var(--text-secondary); display: block; margin-bottom: 2px;">إجمالي الفاتورة</span>
+                    <span id="finalTotalDisplay" style="font-size: 1.8rem; font-weight: bold; color: var(--warning); direction: ltr; display: inline-block;">0</span>
+                </div>
+                <div style="display: flex; justify-content: space-between; font-size: 0.78rem; border-top: 1px dotted rgba(255,255,255,0.1); padding-top: 6px; background: rgba(0,0,0,0.2); padding: 4px 8px; border-radius: 6px;">
+                    <span style="color: var(--text-secondary);">الربح التقديري:</span>
+                    <span id="totalProfitDisplay" style="color: var(--accent); direction: ltr; font-weight: bold;">+0</span>
+                </div>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+                <button class="btn" onclick="openInvoicePreview()" style="background: rgba(59, 130, 246, 0.2); color: #38bdf8; border: 1px solid rgba(59, 130, 246, 0.4);"><i class="fas fa-eye"></i> معاينة الفاتورة</button>
+                <button class="btn btn-warning" onclick="saveAsPendingInvoice()"><i class="fas fa-pause-circle"></i> حفظ كفاتورة معلقة</button>
+                <button class="btn btn-primary" onclick="saveAndPrintSalesInvoice()"><i class="fas fa-file-pdf"></i> حفظ كملف PDF وطباعة</button>
+            </div>
+        </div>
+
+        <div class="card cart-container-card" style="gap: 15px;">
+            <div style="position: relative;">
+                <label style="font-size: 0.85rem; color: var(--text-secondary); display: block; margin-bottom: 5px; direction: rtl;">بحث عن صنف في المخزن (كود أو اسم عربي/إنجليزي):</label>
+                <input type="text" id="posSearchInput" placeholder="اكتب الكود أو الاسم للبحث..." oninput="executeWarehouseSearch()" autocomplete="off" style="direction: rtl; text-align: right;">
+                <div id="posSearchDropdown" class="search-dropdown"></div>
+            </div>
+
+            <div style="flex: 1; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>م</th>
+                            <th>الكود</th>
+                            <th>الصنف</th>
+                            <th>الكمية</th>
+                            <th>السعر</th>
+                            <th>الإجمالي</th>
+                            <th style="text-align: center;">إجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="posCartTableBody">
+                        <tr><td colspan="7" style="text-align: center; color: var(--text-secondary); padding: 40px;">السلة فارغة، ابحث عن الأصناف.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة المعاينة والطباعة -->
+    <div id="previewModal" class="modal-overlay">
+        <div class="modal-card" style="max-width: 750px; background: #fff; color: #000;">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #000; padding-bottom: 15px; margin-bottom: 20px;" class="no-print">
+                <div>
+                    <h3 id="previewModalHeaderTitle" style="color: #000; font-size: 1.2rem;"><i class="fas fa-file-invoice"></i> معاينة الفاتورة</h3>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn" style="width: auto; padding: 8px 14px; background: #000; color: #fff;" onclick="triggerPDFPrint()"><i class="fas fa-print"></i> طباعة / PDF</button>
+                    <button class="btn" style="width: auto; padding: 8px 14px; background: #666; color: #fff;" onclick="closeInvoicePreview()"><i class="fas fa-times"></i> إغلاق</button>
+                </div>
+            </div>
+
+            <div id="invoicePrintTemplate" style="padding: 15px; font-family: 'Segoe UI', Tahoma, sans-serif; background: #fff; color: #000; direction: rtl; font-size: 12px;">
+                <div id="prevCompanyHeaderBox" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #000; padding-bottom: 12px; margin-bottom: 15px;">
+                    <div>
+                        <h1 style="color: #000; font-size: 1.1rem; margin: 0 0 3px 0;">BAWADY GROUP</h1>
+                        <p style="color: #000; font-size: 1.2rem; margin: 0; font-weight: bold;">أبو حمودة للاستيراد</p>
+                    </div>
+                    <div style="text-align: left;">
+                        <h3 id="prevDocTitle" style="color: #000; font-size: 1.2rem; margin: 0 0 3px 0; font-weight: bold;">فاتورة مبيعات</h3>
+                        <p style="font-size: 0.85rem; margin: 0; direction: ltr;"><b>رقم الفاتورة:</b> <span id="prevInvNum"></span></p>
+                        <p style="font-size: 0.85rem; margin: 0;"><b>التاريخ:</b> <span id="prevDate"></span></p>
+                    </div>
+                </div>
+
+                <div id="prevCustomerInfoBox" style="background: #fff; padding: 10px 12px; border-radius: 4px; margin-bottom: 15px; border: 1px solid #000; display: flex; justify-content: space-between; font-weight: bold;">
+                    <div><b>اسم العميل:</b> <span id="prevCustomer">-</span></div>
+                    <div><b>حالة الفاتورة:</b> <span id="prevStatusBadge" style="font-weight: bold; color: #000;">مسجلة</span></div>
+                </div>
+
+                <table style="width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 11px;">
+                    <thead>
+                        <tr style="background: #fff; color: #000; border-bottom: 2px solid #000;">
+                            <th style="padding: 6px 8px; border: 1px solid #000; text-align: center; width: 35px; color: #000; font-weight: bold;">م</th>
+                            <th style="padding: 6px 8px; border: 1px solid #000; text-align: right; color: #000; font-weight: bold;">كود الصنف</th>
+                            <th style="padding: 6px 8px; border: 1px solid #000; text-align: right; color: #000; font-weight: bold;">اسم الصنف</th>
+                            <th style="padding: 6px 8px; border: 1px solid #000; text-align: center; color: #000; font-weight: bold;">الكمية</th>
+                            <th style="padding: 6px 8px; border: 1px solid #000; text-align: center; color: #000; font-weight: bold;">السعر</th>
+                            <th style="padding: 6px 8px; border: 1px solid #000; text-align: center; color: #000; font-weight: bold;">الإجمالي</th>
+                        </tr>
+                    </thead>
+                    <tbody id="prevTableBody"></tbody>
+                </table>
+
+                <div style="display: flex; justify-content: flex-end; margin-bottom: 20px;">
+                    <div id="prevTotalsContainer" style="width: 250px; background: #fff; border: 1px solid #000; border-radius: 4px; padding: 10px; display: flex; flex-direction: column; gap: 5px; font-size: 11px;">
+                    </div>
+                </div>
+
+                <div style="border-top: 1px solid #000; padding-top: 10px; color: #000; font-size: 0.85rem; display: flex; flex-direction: column; gap: 4px; text-align: right;">
+                    <div style="text-align: center; font-weight: bold; margin-bottom: 2px;">شكراً لتعاملكم معنا</div>
+                    <div><b>العنوان:</b> ........................................................................................</div>
+                    <div><b>تليفونات:</b> ........................................................................................</div>
+                    <div><b>حساب بنكي:</b> ........................................................................................</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة إدخال الكمية والسعر -->
+    <div id="qtyModal" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75); display: none; justify-content: center; align-items: center; z-index: 2000;">
+        <div style="background: var(--bg-card); padding: 20px; border-radius: 12px; width: 380px; border: 1px solid var(--accent); display: grid; gap: 12px;">
+            <h3 id="modalItemName" style="font-size: 1rem; margin-bottom: 0; color: var(--warning);">تحديد الكمية والسعر</h3>
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 5px;">
+                <div id="modalLiveStockInfo" style="font-size: 0.8rem; color: var(--accent); direction: ltr; text-align: right;"></div>
+                <div id="modalUnitCostInfo" style="font-size: 0.78rem; color: var(--text-secondary); direction: ltr;"></div>
+            </div>
+            
+            <div>
+                <label style="font-size: 0.8rem; color: var(--text-secondary); display: block; margin-bottom: 3px;">الكمية المطلوبة:</label>
+                <input type="text" id="modalItemQty" class="num-input" value="1" inputmode="numeric" oninput="updateLiveStockPreview()" style="text-align: center; font-size: 1.2rem; font-weight: bold; direction: ltr;">
+            </div>
+
+            <div>
+                <label style="font-size: 0.8rem; color: var(--text-secondary); display: block; margin-bottom: 3px;">سعر البيع:</label>
+                <input type="text" id="modalItemPrice" class="num-input" value="0" inputmode="numeric" style="text-align: center; font-size: 1.2rem; font-weight: bold; color: var(--warning); direction: ltr;">
+            </div>
+
+            <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 5px;">
+                <button class="btn" style="width: auto; background: rgba(255,255,255,0.1); color: #fff;" onclick="closeQtyModal()">إلغاء</button>
+                <button class="btn btn-primary" style="width: auto;" onclick="confirmAddToCart()">تأكيد</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- الآلة الحاسبة -->
+    <div id="calcModal" class="modal-overlay" onclick="if(event.target === this) closeCalculator()">
+        <div style="background: #1e293b; border: 1px solid rgba(59, 130, 246, 0.4); border-radius: 20px; width: 320px; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.6); direction: ltr;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; direction: rtl;">
+                <span style="color: #38bdf8; font-weight: bold; font-size: 0.95rem;"><i class="fas fa-calculator"></i> آلة حاسبة سريعة</span>
+                <button onclick="closeCalculator()" style="background: rgba(255,255,255,0.1); border: none; color: #fff; width: 28px; height: 28px; border-radius: 8px; cursor: pointer;"><i class="fas fa-times"></i></button>
+            </div>
+            <div id="calcScreen" style="width: 100%; background: #0f172a; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 15px; text-align: right; font-size: 1.8rem; font-weight: bold; color: #fff; margin-bottom: 15px; font-family: monospace; overflow-x: auto; direction: ltr; min-height: 62px;">0</div>
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; direction: ltr;">
+                <button onclick="calcClear()" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(239, 68, 68, 0.2); color: #ef4444;">C</button>
+                <button onclick="calcBackspace()" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(59, 130, 246, 0.2); color: #38bdf8;"><i class="fas fa-backspace"></i></button>
+                <button onclick="calcAppend('/')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(59, 130, 246, 0.2); color: #38bdf8;">÷</button>
+                <button onclick="calcAppend('*')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(59, 130, 246, 0.2); color: #38bdf8;">×</button>
+
+                <button onclick="calcAppend('7')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">7</button>
+                <button onclick="calcAppend('8')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">8</button>
+                <button onclick="calcAppend('9')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">9</button>
+                <button onclick="calcAppend('-')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(59, 130, 246, 0.2); color: #38bdf8;">-</button>
+
+                <button onclick="calcAppend('4')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">4</button>
+                <button onclick="calcAppend('5')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">5</button>
+                <button onclick="calcAppend('6')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">6</button>
+                <button onclick="calcAppend('+')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(59, 130, 246, 0.2); color: #38bdf8;">+</button>
+
+                <button onclick="calcAppend('1')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">1</button>
+                <button onclick="calcAppend('2')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">2</button>
+                <button onclick="calcAppend('3')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">3</button>
+                <button onclick="calcAppend('.')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">.</button>
+
+                <button onclick="calcAppend('0')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">0</button>
+                <button onclick="calcAppend('00')" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: rgba(255,255,255,0.06); color: #fff;">00</button>
+                <button onclick="calcEqual()" style="padding: 15px; border-radius: 12px; border: none; font-size: 1.2rem; font-weight: bold; cursor: pointer; background: var(--accent); color: #fff; grid-column: span 2;">=</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ربط قاعدة البيانات والملفات البرمجية المنفصلة للمبيعات -->
+    <script src="../database.js"></script>
+    <script src="sales-table.js"></script>
+    <script src="sales-action.js"></script>
+</body>
+</html>

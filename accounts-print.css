@@ -1,0 +1,83 @@
+@media print {
+    @page {
+        size: A4;
+        margin: 10mm;
+    }
+
+    * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        box-sizing: border-box;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+    }
+
+    aside,
+    header,
+    .sidebar-actions,
+    .toggle-sidebar-btn,
+    .no-print,
+    .top-bar,
+    button,
+    .btn,
+    select {
+        display: none !important;
+        visibility: hidden !important;
+    }
+
+    main {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        background: #fff !important;
+        color: #000 !important;
+    }
+
+    body, html {
+        background: #fff !important;
+        color: #000 !important;
+        font-size: 11pt;
+        direction: rtl !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .card {
+        background: #fff !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+        margin-bottom: 15px !important;
+    }
+
+    table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+        margin-top: 10px !important;
+        page-break-after: auto;
+    }
+
+    tr {
+        page-break-inside: avoid;
+        page-break-after: auto;
+    }
+
+    th, td {
+        border: 1px solid #94a3b8 !important;
+        padding: 7px 10px !important;
+        font-size: 9pt !important;
+        color: #000 !important;
+        text-align: right;
+    }
+
+    th {
+        background-color: #e2e8f0 !important;
+        font-weight: bold !important;
+    }
+
+    .tab-section {
+        display: block !important;
+    }
+    
+    .tab-section:not(.active) {
+        display: none !important;
+    }
+}
